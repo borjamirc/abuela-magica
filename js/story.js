@@ -10,45 +10,45 @@ window.GAME = window.GAME || {};
 GAME.STAGES = [
   // id, name, extras, what the grandmother says at the end
   ['jardin_1',    'Entre gigantes', { star: 'francisco' },
-    '¡El pasto ya huele a verde! Sigue, que falta regar.'],
+    '¡El pasto volvió a ser verde! Sigue, que falta regar.'],
   ['jardin_2',    'La regadera loca', { star: 'jo' },
-    'Todo el jardín de Francisco volvió. ¡Hasta las hormigas aplauden!'],
+    '¡Volvió todo el jardín! Hasta las hormigas aplauden.'],
 
   ['sabana_1',    'La siesta del hipopótamo', { star: 'baltazar' },
     'Shhh... que el hipopótamo sigue durmiendo.'],
   ['sabana_2',    'El cañón flotante', { star: 'olimpia' },
-    'Desde arriba se ve todo naranja, como a Baltazar le gusta.'],
+    '¡Qué linda se ve la sabana desde aquí arriba!'],
   ['sabana_3',    'La gran carrera', { mode: 'cart' },
-    '¡Qué manera de correr! Ese carrito lo armamos con cajas.'],
+    '¡Qué carrera! Casi se me vuela el sombrero.'],
   ['sabana_jefe', 'Don Sacapuntas', { boss: 'sacapuntas' },
-    'Don Sacapuntas solo quería que alguien le vaciara la viruta.'],
+    'No era malo. Solo extrañaba sus colores.'],
 
   ['helado_1',    'La laguna de vainilla', { star: 'jo' },
     'Se puede patinar, pero no lamer el piso. Bueno, un poquito.'],
   ['helado_2',    'Cumbre de barquillo', { star: 'sara' },
-    'Llegaste a la cereza. ¡El rosado de Jo está de vuelta!'],
+    '¡Llegaste a la cereza! Todo es rosado otra vez.'],
 
   ['mar_1',       'Brazadas de color', { mode: 'swim', star: 'pedro' },
-    'Los peces ya no son de lápiz. Mira cómo brillan.'],
+    'Los peces ya no están en blanco y negro. ¡Mira cómo brillan!'],
   ['mar_2',       'El barco de papel', { mode: 'swim', star: 'baltazar' },
     'Ese barco lo doblamos juntos una tarde de lluvia.'],
   ['mar_jefe',    'El Pulpo Tintero', { mode: 'swim', boss: 'pulpo' },
     'Tantos brazos y nadie le había dado un abrazo.'],
 
   ['ciudad_1',    'Paseo musical', { star: 'olimpia' },
-    'Escucha: la ciudad está afinando.'],
+    'Escucha... ¡la música está volviendo!'],
   ['ciudad_2',    'La torre del ritmo', { star: 'pedro' },
-    '¡Volvió el violeta de Olimpia! Y con orquesta.'],
+    '¡La ciudad entera volvió a cantar!'],
 
   ['tejados_1',   'Cometas y tejados', { star: 'sara' },
-    'Agárrate fuerte de la cola, que el viento sabe el camino.'],
+    '¡Volaste de cometa en cometa! Qué valiente.'],
   ['tejados_2',   'El faro de la tarde', { star: 'francisco' },
-    'Encendiste el faro. Ya casi puedo verte.'],
+    '¡Encendiste el faro! Ya casi puedo verte.'],
   ['tejados_jefe','La Gran Tijera', { boss: 'tijera' },
-    'Cortaba porque nadie le enseñó a hacer copos de papel.'],
+    'Cortaba todo de aburrida. ¡Ahora hace copos de papel!'],
 
   ['pagina_1',    'La última página', { star: 'julieta' },
-    'Esta hoja la están pintando ustedes. ¡Qué bonita les queda!'],
+    '¡Pintaste la hoja en blanco! Borrón está ahí adelante.'],
   ['pagina_jefe', 'Borrón', { boss: 'borron' },
     'No era malo. Solo estaba sin terminar.'],
 ].map(([id, name, extra, story], i) => {
@@ -58,48 +58,85 @@ GAME.STAGES = [
 });
 GAME.WORLDS.forEach(w => { w.stages = GAME.STAGES.filter(s => s.world === w); });
 
-/* Comic panels. img = a picture in art/story/ (texture 'story-<img>'). A world
- * without its own picture shows its own background. */
+/* The comics. Each picture tells one thing, in one to three short lines: a tap
+ * brings the next line, and after the last one the page turns.
+ *   onPicture('intro_1', ...)  a picture in art/story/ (texture 'story-intro_1')
+ *   onWorld('jardin', ...)     that world's own background, with the children running by
+ * A line in «quotes» brings the face of whoever is talking. */
+const onPicture = (img, ...lines) => lines.map(text => ({ img, text }));
+const onWorld = (bg, ...lines) => lines.map(text => ({ bg, text }));
+
 GAME.STORY = {
   comics: {
     intro: [
-      { img: 'intro_1', text: 'Cada noche, la Abuela Mágica abre su gran libro y lee un cuento.' },
-      { img: 'intro_1', text: 'Pintó un mundo para cada nieto. La última página la guardó para Julieta, recién llegada.' },
-      { img: 'intro_2', text: 'Pero en esa hoja en blanco vivía Borrón, un garabato que nadie terminó de dibujar.' },
-      { img: 'intro_2', text: 'Cansado de no tener color, una noche se bebió todos los del libro.' },
-      { img: 'intro_3', text: '«¡Niños, el pincel!», gritó la Abuela, y se fue quedando a lápiz.' },
-      { img: 'intro_4', text: 'Lo que se pinta con el Gran Pincel vuelve a ser real. ¡Vamos, adentro!' },
+      ...onPicture('intro_1',
+        'Cada noche, la Abuela Mágica les lee a sus nietos.',
+        'Su libro es mágico: ¡todos sus dibujos están vivos!'),
+      ...onPicture('intro_2',
+        'En la última página vivía Borrón, un dibujo sin terminar.',
+        'Era el único sin colores, y eso lo ponía muy triste.',
+        'Una noche, ¡se tomó todos los colores del libro!'),
+      ...onPicture('intro_3',
+        'El libro quedó en blanco y negro. ¡Y la Abuela también!',
+        '«¡Niños, usen mi pincel mágico!»',
+        '«¡Lo que pinten recuperará su color!»'),
+      ...onPicture('intro_4',
+        'Los niños tomaron el pincel y saltaron dentro del libro.',
+        '¡Hay que encontrar a Borrón y rescatar a la Abuela!'),
     ],
     jardin: [
-      { bg: 'jardin', text: 'El verde volvió. En una hoja del jardín, la Abuela dejó una nota:' },
-      { bg: 'sabana', text: '«Estoy bien. Sigan el color, que yo les dejo mis sombreros en el camino».' },
+      ...onWorld('jardin',
+        '¡El jardín recuperó todos sus colores!',
+        'Entre las flores había una carta de la Abuela:'),
+      ...onWorld('sabana',
+        '«Borrón escapó a la sabana. ¡Síganlo!»'),
     ],
     sabana: [
-      { bg: 'sabana', text: 'Don Sacapuntas barrió su viruta y les abrió la siguiente página.' },
-      { bg: 'helado', text: 'Adentro hacía frío. Y olía, clarito, a frutilla.' },
+      ...onWorld('sabana',
+        'Con sus colores de vuelta, Don Sacapuntas se alegró.',
+        'Les contó que Borrón huyó a las montañas de helado.'),
+      ...onWorld('helado',
+        '¡Brrr, qué frío! ¿Y por qué huele a frutilla?'),
     ],
     helado: [
-      { bg: 'helado', text: 'Con el rosado de vuelta, un río de helado derretido corrió hacia el mar.' },
-      { bg: 'mar', text: '«¿Saben nadar en tinta?», preguntó la Abuela desde un sombrero.' },
+      ...onWorld('helado',
+        '¡Las montañas de helado volvieron a ser rosadas!',
+        'Pero Borrón se tiró al mar y se escondió en el fondo.'),
+      ...onWorld('mar',
+        '«¿Listos para nadar? ¡Respiren hondo!»'),
     ],
     mar: [
-      { bg: 'mar', text: 'El Pulpo les prestó ocho abrazos y un empujón hacia arriba.' },
-      { bg: 'ciudad', text: 'Salieron en una ciudad que llevaba días en silencio.' },
+      ...onWorld('mar',
+        'El Pulpo solo quería un abrazo. ¡Le dieron uno enorme!',
+        'Feliz, los empujó con sus ocho brazos hacia arriba.'),
+      ...onWorld('ciudad',
+        'Salieron en una ciudad sin música. ¡Qué silencio!'),
     ],
     ciudad: [
-      { bg: 'ciudad', text: 'La ciudad tocó tan fuerte que se oyó en todas las páginas.' },
-      { bg: 'tejados', text: 'También la oyó Borrón. Y por primera vez, se quedó escuchando.' },
+      ...onWorld('ciudad',
+        '¡La ciudad volvió a cantar y a bailar!',
+        'Borrón la escuchó desde lejos... ¡y le gustó!'),
+      ...onWorld('tejados',
+        '«Está cerca. ¡Búsquenlo por los tejados!»'),
     ],
     tejados: [
-      { bg: 'tejados', text: 'Volvieron seis colores. Falta uno: el dorado de Julieta.' },
-      { bg: 'pagina', text: 'La última página está en blanco. Alguien los espera ahí.' },
+      ...onWorld('tejados',
+        '¡Ya volvieron casi todos los colores!',
+        'Solo falta una página: la última, donde vive Borrón.'),
+      ...onWorld('pagina',
+        'Está en blanco. ¡Hay que pintar el camino para llegar!'),
     ],
     final: [
-      { img: 'final_1', text: 'Sin los colores, Borrón era muy chiquitito. Un dibujo a medio hacer.' },
-      { img: 'final_1', text: '«Yo solo quería que alguien me terminara», dijo bajito.' },
-      { img: 'final_2', text: 'Los siete se miraron. Y le pintaron ojos, patas y una sonrisa enorme.' },
-      { img: 'final_3', text: '¡Y la Abuela saltó fuera del lápiz, con todos sus colores!' },
-      { img: 'final_3', text: '«La última página estaba en blanco porque esta historia la escriben ustedes».' },
+      ...onPicture('final_1',
+        'Borrón soltó los colores y quedó muy, muy chiquitito.',
+        '«Perdón. Yo solo quería tener colores».'),
+      ...onPicture('final_2',
+        'Entonces los niños tuvieron una idea: ¡terminarlo!',
+        'Le pintaron ojos, patas y una sonrisa enorme.'),
+      ...onPicture('final_3',
+        '¡El libro y la Abuela recuperaron todos sus colores!',
+        'Hubo un abrazo gigante, y Borrón también cupo.',
+        'Desde esa noche, él también escucha los cuentos.'),
     ],
   },
   // Said from a hat when a checkpoint lights up. {n} = the kid's name.

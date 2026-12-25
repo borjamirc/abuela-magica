@@ -145,7 +145,7 @@ HINTS = [
     '¡Ahora eres chiquitito! Corre y salta las piedras.',
     '¡Tírate sin miedo! Abajo todo rebota.',
     '¿Una mancha? ¡Píntala con el pincel!',
-    'Pinta los dibujos a lápiz y se vuelven reales.',
+    'Pinta los dibujos en blanco y negro y se vuelven reales.',
     '¡Clavado! Salta y mira bien al caer.',
 ]
 

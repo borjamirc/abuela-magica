@@ -78,7 +78,10 @@ GAME.ComicScene = class ComicScene extends Phaser.Scene {
     const first = this.at < 0;
     this.at = i;
     if (!before || before.img !== p.img || before.bg !== p.bg) this.picture(p, first);
-    else this.drift(i);
+    else if (this.pan.t >= 1) {                  // same picture: travel on, then back; never jump
+      const q = this.pan;
+      Object.assign(q, { x0: q.x1, x1: q.x0, y0: q.y1, y1: q.y0, t: 0 });
+    }
     this.dots.forEach((d, k) => d.setTint(k === i ? this.color : k < i ? U.mix(this.color, 0xffffff, 0.45) : 0xcbbd9d).setScale(k === i ? 1.3 : 1));
     if (this.speaker) this.speaker.destroy();
     this.speaker = this.voice(p);

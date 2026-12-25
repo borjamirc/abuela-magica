@@ -75,4 +75,4 @@ if __name__ == '__main__':
     L.save('tejados_2', 'El faro de la tarde', star='francisco', hints=[
         'Estas tejas se sueltan. ¡No te quedes parado!',
         '¡Francisco! Salta y pisotea la tapa agrietada.',
-        'Pinta los bocetos: ¡la lámpara necesita escalones!'])
+        'Pinta los dibujos: ¡la lámpara necesita escalones!'])

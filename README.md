@@ -1,6 +1,6 @@
 # Mi Abuela Mágica · El libro sin colores
 
-Cada noche la Abuela Mágica abre su gran libro y lee un cuento. Una noche, un garabato llamado Borrón se bebe todos los colores y la Abuela queda atrapada entre las páginas. Sus siete nietos entran al libro con su pincel gigante para pintarlo de nuevo.
+Cada noche la Abuela Mágica abre su gran libro y lee un cuento. Una noche, Borrón, un dibujo sin terminar, se toma todos los colores y la Abuela queda atrapada entre las páginas. Sus siete nietos entran al libro con su pincel gigante para pintarlo de nuevo.
 
 Un juego de plataformas para niños de 4 a 9 años, hecho para jugar en el celular. Personajes, mundos, música y niveles son originales.
 
@@ -8,7 +8,7 @@ Un juego de plataformas para niños de 4 a 9 años, hecho para jugar en el celul
 
 ## Cómo se juega
 
-Cuatro botones: izquierda, derecha, saltar y pintar. El mundo empieza dibujado a lápiz y se colorea a medida que avanzas.
+Cuatro botones: izquierda, derecha, saltar y pintar. El mundo empieza en blanco y negro y se colorea a medida que avanzas.
 
 | | Celular | Teclado |
 | --- | --- | --- |

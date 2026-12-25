@@ -8,19 +8,20 @@ No se usan personajes, nombres, melodías ni diseños de películas, series u ot
 
 ## 1. Historia
 
-Cada noche la Abuela Mágica abre su gran libro y lee un cuento a sus siete nietos. Ella misma pintó un
-mundo para cada uno, con su color favorito; la última página, en blanco, la guardó para Julieta, que
-recién llega. Ahí vive **Borrón**, un garabato que nadie
-terminó de dibujar. Cansado de mirar mundos de colores desde su hoja en blanco, una noche se los bebe
-todos: las páginas quedan a lápiz y la Abuela queda atrapada dentro del libro.
+Cada noche la Abuela Mágica les lee a sus nietos. Su libro es mágico: los dibujos están vivos. En la
+última página vive **Borrón**, un dibujo sin terminar, el único sin colores. Triste, una noche se toma
+todos los del libro: queda en blanco y negro, y la Abuela también, atrapada adentro.
 
-Antes de desaparecer lanza su **Gran Pincel**. Los nietos saltan adentro. Lo que se pinta con él vuelve
-a ser real. En cada mundo recuperan un color; la Abuela los acompaña desde los sombreros mágicos que
-dejó por el camino.
+Ella les deja su **pincel mágico**: lo que pinten recuperará su color. Los niños saltan al libro para
+encontrar a Borrón, que huye de página en página, y rescatarla. La Abuela los acompaña desde los
+sombreros que dejó por el camino.
 
-**Final:** al vencer a Borrón los colores vuelven, y él se encoge: es solo un dibujo pequeño, a medio
-hacer. No era malo, quería que alguien lo terminara. Los siete le pintan ojos, patas y sonrisa, y la
-Abuela le regala la última página: *"Estaba en blanco porque esta historia la escriben ustedes"*.
+**Final:** Borrón suelta los colores y se encoge. No era malo: solo quería tener colores. Los niños lo
+terminan de dibujar, hay un abrazo gigante y, desde esa noche, él también escucha los cuentos.
+
+**Reglas de los textos** (todos en `js/story.js`): frases de una línea; una a tres por imagen, una idea por
+imagen. Se dice «en blanco y negro», nunca «a lápiz» ni «boceto». No se explica que cada mundo va con un
+nieto (es la tabla de abajo, solo para diseñar) ni se nombra a ninguno en la historia.
 
 Tono: cálido, divertido, frases de menos de 60 caracteres, español neutro/chileno suave, sin sarcasmo.
 Nadie muere: a los enemigos se los **pinta** y se vuelven algo alegre (mariposa, flor, confeti).

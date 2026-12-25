@@ -88,19 +88,19 @@ GAME.CHARACTERS.forEach(c => { c.tint = c.color; });
  * the window onto the far background shown on the book's page. */
 GAME.WORLDS = [
   { id: 'jardin',  name: 'El jardín gigante',    kid: 'francisco', color: 0x4fc34a, friend: 'brote',
-    blurb: 'Lo pinté para Francisco, que quería ser del porte de una hormiga.' },
+    blurb: 'Aquí las flores son torres y tú eres del porte de una hormiga.' },
   { id: 'sabana',  name: 'La sabana naranja',    kid: 'baltazar',  color: 0xff9a2e, friend: 'bolita',
-    blurb: 'Lo pinté para Baltazar, con un hipopótamo para sus siestas.' },
+    blurb: 'Hace calor, y hay un hipopótamo que duerme la siesta.' },
   { id: 'helado',  name: 'Montañas de helado',   kid: 'jo',        color: 0xff7eb6, friend: 'cucurucho',
-    blurb: 'Lo pinté para Jo, que un día pidió helado de desayuno.' },
+    blurb: 'Montañas de frutilla y vainilla. ¡Cuidado, que resbalan!' },
   { id: 'mar',     name: 'El mar de tinta',      kid: 'pedro',     color: 0x2f8dff, friend: 'burbuja',
-    blurb: 'Lo pinté para Pedro, que aguanta más que nadie bajo el agua.' },
+    blurb: 'Un mar de tinta para nadar entre peces y barcos de papel.' },
   { id: 'ciudad',  name: 'La ciudad musical',    kid: 'olimpia',   color: 0x9b5cff, friend: 'bemol',
-    blurb: 'Lo pinté para Olimpia, que baila hasta cuando camina.' },
+    blurb: 'Aquí todo se mueve al ritmo de la música. ¡Escucha bien!' },
   { id: 'tejados', name: 'Los tejados rojos',    kid: 'sara',      color: 0xff4a4a, friend: 'chispa',
-    blurb: 'Lo pinté para Sara, que siempre sube un poco más alto.' },
+    blurb: 'Arriba de los techos, el viento te lleva de cometa en cometa.' },
   { id: 'pagina',  name: 'La última página',     kid: 'julieta',   color: 0xffd23f, friend: null, rainbow: true,
-    blurb: 'La guardé para Julieta, que recién llega. Está en blanco, como su cuento.' },
+    blurb: 'Una hoja en blanco. ¡El camino lo pintas tú!' },
 ];
 GAME.WORLDS.forEach(w => { w.art = 'art/world/' + w.id; w.thumb = [300, 120]; });
 
