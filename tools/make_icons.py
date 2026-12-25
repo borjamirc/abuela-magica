@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Home-screen icons for the web app: the golden Keyhole on a sunset-to-night
-sky, scaled up by whole numbers so the pixel art stays crisp.
+Home-screen icons for the web app: the grandmother in her starry hat, in front
+of a burst of the six kids' colours. The pixel art is only ever scaled by whole
+numbers, so it stays crisp.
 
 Writes icons/icon-180.png (iPhone home screen), icon-192.png and icon-512.png
 (web app manifest). iOS rounds the corners itself, so the icons are square
@@ -16,37 +17,31 @@ import os
 import numpy as np
 from PIL import Image
 
-KEYHOLE = 'art/world/pride/keyhole.png'
+FACE = 'art/cast/abuela_face.png'      # 64x64 frames; the first one smiles
 OUT = 'icons'
-TOP, BOTTOM = np.array([28, 18, 62]), np.array([226, 108, 76])     # night -> sunset
-BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+# Baltazar, Jo, Olimpia, Pedro, Francisco, plus the gold of the last page.
+RAYS = np.array([[255, 154, 46], [255, 111, 174], [155, 92, 255], [47, 141, 255], [79, 195, 74], [255, 210, 63]], float)
 
 
-def sky(size, px):
-    """Banded gradient with ordered dithering, drawn on a coarse pixel grid."""
-    n = size // px
+def burst(size, px):
+    """Twelve rays from behind her head, lighter towards the middle."""
+    n = -(-size // px)
     yy, xx = np.mgrid[0:n, 0:n]
-    bands = 7
-    f = yy / (n - 1) * (bands - 1)
-    i = np.floor(f).astype(int)
-    pick = np.where(f - i > BAYER[yy % 4, xx % 4], np.minimum(i + 1, bands - 1), i)
-    cols = np.array([TOP + (BOTTOM - TOP) * k / (bands - 1) for k in range(bands)])
-    img = cols[pick].astype(np.uint8)
-    rng = np.random.default_rng(5)
-    for _ in range(n // 3):                                   # a few stars up top
-        y, x = rng.integers(0, n // 2), rng.integers(0, n)
-        img[y, x] = (255, 240, 200)
-    return Image.fromarray(img, 'RGB').resize((n * px, n * px), Image.NEAREST)
+    dy, dx = yy - n * 0.52, xx - n * 0.5
+    ray = (np.floor((np.arctan2(dy, dx) / (2 * np.pi) + 0.5) * 12 + 0.25).astype(int)) % 6
+    glow = np.clip(1 - np.hypot(dx, dy) / (n * 0.62), 0, 1)
+    glow = np.floor(glow * 5) / 5 * 0.55                       # flat steps, like the rest of the art
+    img = RAYS[ray] * (1 - glow[..., None]) + np.array([255, 250, 230]) * glow[..., None]
+    return Image.fromarray(img.astype(np.uint8), 'RGB').resize((n * px, n * px), Image.NEAREST).crop((0, 0, size, size))
 
 
 def icon(size):
-    key = Image.open(KEYHOLE).convert('RGBA')
-    scale = max(1, round(size * 0.78 / key.height))
-    if key.height * scale > size * 0.86:
-        scale -= 1
-    k = key.resize((key.width * scale, key.height * scale), Image.NEAREST)
-    bg = sky(size, scale).resize((size, size), Image.NEAREST).convert('RGBA')
-    bg.alpha_composite(k, ((size - k.width) // 2, (size - k.height) // 2))
+    face = Image.open(FACE).convert('RGBA').crop((0, 0, 64, 64))
+    face = face.crop(face.getbbox())
+    scale = round(size * 0.76 / face.width)
+    f = face.resize((face.width * scale, face.height * scale), Image.NEAREST)
+    bg = burst(size, scale).convert('RGBA')
+    bg.alpha_composite(f, ((size - f.width) // 2, size - f.height))
     return bg.convert('RGB')
 
 

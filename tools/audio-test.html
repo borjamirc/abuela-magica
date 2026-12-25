@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prueba de sonido · Mi Abuela Mágica</title>
+<!-- Página para escuchar y medir js/audio.js. No forma parte del juego. -->
+<style>
+  body { margin: 0; padding: 16px; font: 15px/1.45 system-ui, sans-serif; color: #2b2433; background: #fbf7ee; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 20px 0 8px; }
+  p { margin: 0 0 8px; max-width: 70ch; }
+  button { font: inherit; padding: 9px 13px; margin: 0 6px 6px 0; border: 1px solid #c9bda6; border-radius: 8px; background: #fff; cursor: pointer; }
+  button.on { background: #5b3fa8; border-color: #5b3fa8; color: #fff; }
+  #neon { display: flex; gap: 10px; margin: 8px 0; }
+  #neon div { width: 120px; height: 16px; border-radius: 6px; background: #e2dacb; }
+  #neon div.on { background: #9b5cff; }
+  canvas { display: block; width: 100%; max-width: 1000px; height: 260px; background: #15101c; border-radius: 8px; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; } td, th { padding: 3px 10px 3px 0; text-align: left; }
+  pre { white-space: pre-wrap; font-size: 12px; background: #fff; padding: 10px; border-radius: 8px; max-height: 340px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Prueba de sonido</h1>
+<p>Toca una pista para escucharla. Otra pista cruza con la anterior.</p>
+<div id="tracks"></div>
+<div><button id="stop">Silencio</button><button id="duck">Pausa</button><button id="mute">Mudo</button> <span id="clock"></span></div>
+<div id="neon" title="Plataformas de ritmo de la ciudad"><div></div><div></div></div>
+<h2>Efectos</h2>
+<div id="sfx"></div>
+<h2>Medidas</h2>
+<p>Dibuja lo último que tocaste: tiempo hacia la derecha, agudos arriba.</p>
+<button id="see">Medir y dibujar</button><button id="all">Medir todo</button>
+<canvas id="c" width="1000" height="260"></canvas>
+<div id="table"></div>
+<pre id="score"></pre>
+<script src="../js/audio.js"></script>
+<script>
+const A = GAME.Audio, $ = id => document.getElementById(id);
+let last = 'title', combo = 0, paused = false;
+const mark = (box, name) => [...box.children].forEach(b => b.classList.toggle('on', b.textContent === name));
+A.tracks.forEach(t => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { A.unlock(); A.music(t); last = t; paused = false; mark($('tracks'), t); }; $('tracks').append(b); });
+A.sounds.slice().sort().forEach(t => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { A.unlock(); A.sfx(t, { n: t === 'drop' ? combo++ : 0 }); last = t; }; $('sfx').append(b); });
+$('stop').onclick = () => { A.music(null); mark($('tracks'), ''); };
+$('duck').onclick = () => { paused = !paused; A.duck(paused); $('duck').classList.toggle('on', paused); };
+$('mute').onclick = () => $('mute').classList.toggle('on', A.toggle()); $('mute').classList.toggle('on', A.muted);
+(function frame() {
+  const c = A.clock(); $('clock').textContent = c === null ? '' : (c / 1000).toFixed(1) + ' s';
+  const k = c === null ? -1 : Math.floor(c / 750) % 2; [...$('neon').children].forEach((d, i) => d.classList.toggle('on', i === k));
+  requestAnimationFrame(frame);
+})();
+
+function draw(x, from = 0, sec = x.length / 44100) {
+  const cv = $('c'), g = cv.getContext('2d'), W = cv.width, H = cv.height, N = 2048, im = g.createImageData(W, H), re = new Float64Array(N), ii = new Float64Array(N);
+  for (let px = 0; px < W; px++) {
+    const at = (from + px / W * sec) * 44100 | 0;
+    for (let i = 0; i < N; i++) { re[i] = (x[at + i] || 0) * (.5 - .5 * Math.cos(2 * Math.PI * i / N)); ii[i] = 0; }
+    fft(re, ii);
+    for (let y = 0; y < H; y++) {
+      const f = 60 * Math.pow(200, 1 - y / H), k = Math.min(N / 2 - 1, f * N / 44100), a = k | 0, m = Math.hypot(re[a], ii[a]) * (1 - k + a) + Math.hypot(re[a + 1], ii[a + 1]) * (k - a);
+      const v = Math.max(0, Math.min(1, (20 * Math.log10(m + 1e-6) + 40) / 75)), o = (y * W + px) * 4;
+      im.data[o] = 255 * Math.min(1, v * 1.6); im.data[o + 1] = 255 * v * v; im.data[o + 2] = 90 * (1 - v) + 160 * v * v * v + 20; im.data[o + 3] = 255;
+    }
+  }
+  g.putImageData(im, 0, 0);
+}
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; } }
+  for (let len = 2; len <= n; len <<= 1) for (let i = 0; i < n; i += len) for (let k = 0; k < len / 2; k++) {
+    const a = -2 * Math.PI * k / len, c = Math.cos(a), s = Math.sin(a), p = i + k, q = p + len / 2, xr = re[q] * c - im[q] * s, xi = re[q] * s + im[q] * c;
+    re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi;
+  }
+}
+const cols = ['name', 'seconds', 'perSecond', 'busiest', 'peak', 'rmsDb', 'phoneDb', 'loudestDb', 'silence', 'tailDb', 'lasts'];
+const table = rows => { $('table').innerHTML = '<table><tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>' + rows.map(r => '<tr>' + cols.map(c => `<td>${r[c] ?? ''}</td>`).join('') + '</tr>').join('') + '</table>'; };
+$('see').onclick = async () => { const d = await A.debug(last, 16, { raw: true }); draw(d.samples, 0, d.score ? 16 : Math.max(.3, d.lasts)); table([d]); $('score').textContent = d.score || ''; };
+$('all').onclick = async () => { const rows = []; for (const t of [...A.tracks, ...A.sounds]) { rows.push(await A.debug(t)); table(rows); } };
+</script>
+</body>
+</html>

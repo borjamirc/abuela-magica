@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <!-- Landscape phone: lock out pinch-zoom and double-tap-zoom at the viewport level. -->
@@ -8,17 +8,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#120a1e">
-<meta name="apple-mobile-web-app-title" content="Kingdom Kids">
+<meta name="apple-mobile-web-app-title" content="Abuela Mágica">
 <!-- A family game: keep it out of search engines. -->
 <meta name="robots" content="noindex, nofollow">
-<title>Kingdom Kids</title>
+<title>Mi Abuela Mágica · El libro sin colores</title>
 <!-- Home-screen web app (iPhone: Share > Add to Home Screen). -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Jersey+15&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
   html, body {
     margin: 0;
@@ -63,7 +63,7 @@
 </head>
 <body>
 <div id="game"></div>
-<div id="rotate">Turn your phone sideways&nbsp;↻</div>
+<div id="rotate">Gira el teléfono para abrir el libro</div>
 
 <!-- Pinned. Do not float this version. -->
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
@@ -91,16 +91,25 @@
 </script>
 
 <script src="js/characters.js"></script>
+<script src="js/story.js"></script>
 <script src="js/level.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/controls.js"></script>
 <script src="js/fx.js"></script>
-<script src="js/heartless.js"></script>
-<script src="js/hyena.js"></script>
+<script src="js/paint.js"></script>
+<script src="js/critters.js"></script>
+<script src="js/foes.js"></script>
+<script src="js/bosses.js"></script>
+<script src="js/hero.js"></script>
+<script src="js/hero-fx.js"></script>
 <script src="js/mover.js"></script>
 <script src="js/companion.js"></script>
 <script src="js/scene-preload.js"></script>
+<script src="js/scene-title.js"></script>
+<script src="js/scene-comic.js"></script>
 <script src="js/scene-select.js"></script>
 <script src="js/scene-worlds.js"></script>
+<script src="js/results.js"></script>
 <script src="js/scene-play.js"></script>
 <script src="js/main.js"></script>
 <script>

@@ -1,0 +1,33 @@
+# El Pulpo Tintero
+# Una letra = una casilla de 16 px. Que significa cada una: docs/DISENO.md
+#mode: swim
+#boss: pulpo
+#hint: ¿De qué charco saldrá? Mira las burbujas.
+..........................................................RRRR
+..........................................................RRRR
+..........................................................RRRR
+..........................................................RRRR
+..........................................................RRRR
+..........................................................RRRR
+..........................................................RRRR
+..........................................................RRRR
+..........................................................RRRR
+..........................................................RRRR
+..........?................h............h.................RRRR
+.........................=====........=====...............RRRR
+.......mmmmm..............................................RRRR
+............mmmmm.........................................RRRR
+.TP..S.T..................................................RRRR
+GGGGGGGGG.................................................RRRR
+GGGGGGGGG...............................................RRRRRR
+GGGGGGGGGGGG............................................RRRRRR
+GGGGGGGGGGGG............................................RRRRRR
+GGGGGGGGGGGG............................................RRRRRR
+GGGGGGGGGGGG..................................!.........RRRRRR
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG

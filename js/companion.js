@@ -1,29 +1,23 @@
 /* ---------------------------------------------------------------------------
- * The world's Disney friend -- Simba in the Pride Lands.
+ * The friend met in each world (GAME.FRIENDS).
  *
- * He's a real physics body: gravity pulls him down, he stands on the ground,
- * ledges and moving platforms, and he walks and jumps to get around. To follow
- * the kid he heads for the places the kid actually STOOD ("footholds"), a
- * little way back along the kid's path -- never a point in the middle of one
- * of the kid's jumps, which is what left him floating in the air before.
- * When the next foothold is up a step, across a gap or on a ledge, he jumps to
- * it with an arc worked out to land on it.
+ * A real physics body: gravity pulls it down, it stands on the ground, ledges
+ * and moving platforms, and it walks and jumps to get around. To follow the
+ * kid it heads for the places the kid actually STOOD ("footholds"), a little
+ * way back along the kid's path -- never a point in the middle of one of the
+ * kid's jumps. When the next foothold is up a step, across a gap or on a
+ * ledge, it jumps with an arc worked out to land on it. If it can't make it
+ * (stuck, fell in a pit, left far behind) it vanishes in sparkles and
+ * reappears behind the kid. In the sea it simply swims alongside.
  *
- * If he ever can't make it (stuck under a ledge, fell in a pit, left far
- * behind) he vanishes in a puff of sparkles and reappears just behind the kid,
- * so he can never be lost.
- *
- * Help a five-year-old doesn't have to manage:
- *   - he pounces on a Heartless or hyena that has been close to the kid for a
- *     while without being beaten -- he rescues a kid who's stuck, he doesn't
- *     play for them;
- *   - when the kid is down to one heart he roars and drops a heart.
+ * It helps the little ones: it goes for an enemy that has pestered the kid for
+ * a while, and tosses a heart when only one is left.
  * ------------------------------------------------------------------------- */
 window.GAME = window.GAME || {};
 
 GAME.FRIEND = {
   follow: 64,          // stays this far back along the kid's path (px)
-  speed: 178,          // a touch faster than the kid (165), so he catches up
+  speed: 200,          // a touch faster than the kid, so it catches up
   apex: 22,            // his jumps clear the spot they aim for by this much
   maxJumpVX: 260,
   reach: 150,          // looks this far ahead for the next foothold to go to
@@ -32,18 +26,19 @@ GAME.FRIEND = {
 };
 
 GAME.Companion = class Companion {
-  constructor(scene, x, y, key = 'simba') {
+  constructor(scene, x, y, key) {
     this.scene = scene;
-    if (!scene.spriteMeta[key]) key = 'simba';      // a friend whose art isn't there yet
     this.key = key;
-    this.cfg = GAME.FRIENDS[key] || GAME.FRIENDS.simba;
-    const m = this.meta = scene.spriteMeta[key];
+    this.cfg = GAME.FRIENDS[key];
+    // Friends share one layout: walk 0-3, help 4, in the air 5.
+    const m = this.meta = Object.assign({ pounce: 4, throw: 4, air: 5 }, scene.spriteMeta[key]);
     const s = scene.physics.add.sprite(x, y, key, m.anims.walk[0]).setOrigin(0.5, 1).setDepth(12);
-    const [fw, fh] = m.frame, [bw, bh] = m.body || [24, 18];
+    const [fw, fh] = m.frame, [bw, bh] = m.body || [Math.round(Math.min(28, fw * 0.55)), Math.round(fh * 0.7)];
     s.body.setSize(bw, bh).setOffset(Math.round((fw - bw) / 2), fh - bh);
     s.body.setMaxVelocityY(GAME.WORLD.maxFall);
     scene.physics.add.collider(s, scene.layer);
     for (const mv of scene.movers || []) scene.physics.add.collider(s, mv.sprite);
+    if (scene.swim) { s.body.setAllowGravity(false); s.body.checkCollision.none = true; }
     this.sprite = s;
     this.state = 'follow';
     this.nextPounce = scene.time.now + 3000;
@@ -194,6 +189,7 @@ GAME.Companion = class Companion {
 
   update(time, delta, player, hearts) {
     const s = this.sprite, b = s.body, F = GAME.FRIEND, m = this.meta;
+    if (this.scene.swim) { this.float(time, delta, player, hearts); return; }
     this.record(player);
     if (this.state !== 'follow') return;
     const onG = b.blocked.down || b.touching.down;
@@ -252,12 +248,27 @@ GAME.Companion = class Companion {
     if (hearts === 1 && time > this.nextHeart) this.giveHeart(time, player);
   }
 
+  /** In the sea: drifts after the kid's shoulder, bobbing. */
+  float(time, delta, player, hearts) {
+    const s = this.sprite, b = s.body, k = 1 - Math.exp(-delta / 330);
+    b.setVelocity(0, 0);
+    if (this.state !== 'follow') return;
+    const tx = player.x - this.scene.facing * 38, ty = player.y - 24 + Math.sin(time / 420) * 7;
+    const dx = tx - s.x;
+    s.setPosition(s.x + dx * k, s.y + (ty - s.y) * k);
+    if (Math.hypot(dx, ty - s.y) > 420) s.setPosition(tx, ty);
+    s.setFlipX(Math.abs(dx) > 14 ? dx < 0 : this.scene.facing < 0);
+    s.play(this.key + '-walk', true);
+    this.tryPounce(time, player);
+    if (hearts === 1 && time > this.nextHeart) this.giveHeart(time, player);
+  }
+
   tryPounce(time, player) {
     if (time < this.nextPounce) return;
     const s = this.sprite;
     let best = null, bestD = 170;
     for (const e of this.scene.enemies) {
-      if (!e.solid || !e.nearSince || time - e.nearSince < this.STUCK_MS) continue;
+      if (!e.solid || e.bridge || !e.nearSince || time - e.nearSince < this.STUCK_MS) continue;
       const d = Math.abs(e.sprite.x - s.x);
       if (d < bestD && Math.abs(e.sprite.y - s.y) < 70) { best = e; bestD = d; }
     }
@@ -288,7 +299,7 @@ GAME.Companion = class Companion {
     });
   }
 
-  /** Olaf's help: stop, wind up, lob a snowball in an arc at the enemy. */
+  /** Help from a distance: stop, wind up, lob something in an arc at the enemy. */
   throwAt(best) {
     const s = this.sprite, sc = this.scene, m = this.meta;
     this.state = 'throw';

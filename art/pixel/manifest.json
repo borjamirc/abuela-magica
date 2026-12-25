@@ -19,16 +19,16 @@
       38
     ],
     "hand": [
-      21,
+      27,
       -31
     ],
     "bladeTip": [
-      21,
-      -40
+      22,
+      -41
     ],
     "generatedAttack": true,
     "attackReach": 34,
-    "colors": 28,
+    "colors": 42,
     "portrait": [
       81,
       86
@@ -36,11 +36,11 @@
   },
   "Francisco": {
     "cell": [
-      71,
-      66
+      75,
+      67
     ],
     "anchor": [
-      27,
+      28,
       64
     ],
     "animations": {
@@ -54,16 +54,16 @@
       56
     ],
     "hand": [
-      23,
+      35,
       -41
     ],
     "bladeTip": [
-      21,
+      32,
       -52
     ],
     "generatedAttack": true,
-    "attackReach": 42,
-    "colors": 28,
+    "attackReach": 45,
+    "colors": 42,
     "portrait": [
       71,
       127
@@ -71,11 +71,11 @@
   },
   "Jo": {
     "cell": [
-      93,
+      101,
       81
     ],
     "anchor": [
-      35,
+      44,
       79
     ],
     "animations": {
@@ -89,16 +89,16 @@
       66
     ],
     "hand": [
-      26,
-      -48
+      35,
+      -47
     ],
     "bladeTip": [
-      24,
-      -61
+      31,
+      -60
     ],
     "generatedAttack": true,
-    "attackReach": 56,
-    "colors": 28,
+    "attackReach": 55,
+    "colors": 42,
     "portrait": [
       82,
       150
@@ -106,11 +106,11 @@
   },
   "Olimpia": {
     "cell": [
-      85,
+      111,
       76
     ],
     "anchor": [
-      33,
+      50,
       74
     ],
     "animations": {
@@ -124,16 +124,16 @@
       66
     ],
     "hand": [
-      26,
-      -48
+      39,
+      -50
     ],
     "bladeTip": [
-      24,
-      -61
+      36,
+      -64
     ],
     "generatedAttack": true,
-    "attackReach": 50,
-    "colors": 28,
+    "attackReach": 59,
+    "colors": 42,
     "portrait": [
       74,
       150
@@ -145,7 +145,7 @@
       78
     ],
     "anchor": [
-      26,
+      35,
       76
     ],
     "animations": {
@@ -159,16 +159,16 @@
       66
     ],
     "hand": [
-      26,
-      -49
+      37,
+      -45
     ],
     "bladeTip": [
-      24,
-      -62
+      35,
+      -52
     ],
     "generatedAttack": true,
-    "attackReach": 57,
-    "colors": 28,
+    "attackReach": 48,
+    "colors": 42,
     "portrait": [
       74,
       150
@@ -176,12 +176,12 @@
   },
   "Sara": {
     "cell": [
-      87,
-      71
+      91,
+      72
     ],
     "anchor": [
-      33,
-      69
+      36,
+      70
     ],
     "animations": {
       "idle": 4,
@@ -194,19 +194,54 @@
       66
     ],
     "hand": [
-      26,
+      37,
       -49
     ],
     "bladeTip": [
-      24,
+      36,
       -62
     ],
     "generatedAttack": true,
-    "attackReach": 52,
-    "colors": 28,
+    "attackReach": 53,
+    "colors": 42,
     "portrait": [
       84,
       150
+    ]
+  },
+  "Julieta": {
+    "cell": [
+      55,
+      52
+    ],
+    "anchor": [
+      22,
+      50
+    ],
+    "animations": {
+      "idle": 4,
+      "run": 6,
+      "jump": 6,
+      "attack": 4
+    },
+    "figure": [
+      38,
+      44
+    ],
+    "hand": [
+      22,
+      -35
+    ],
+    "bladeTip": [
+      20,
+      -41
+    ],
+    "generatedAttack": true,
+    "attackReach": 31,
+    "colors": 42,
+    "portrait": [
+      86,
+      94
     ]
   }
 }

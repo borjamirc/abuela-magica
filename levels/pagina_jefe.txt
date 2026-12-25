@@ -1,0 +1,30 @@
+# Borrón
+# Una letra = una casilla de 16 px. Que significa cada una: docs/DISENO.md
+#boss: borron
+#hint: ¡Es Borrón! Píntalo cuando vea estrellas.
+........................................................RRRR
+........................................................RRRR
+........................................................RRRR
+........................................................RRRR
+........................................................RRRR
+........................................................RRRR
+........................................................RRRR
+........................................................RRRR
+........................................................RRRR
+........................................................RRRR
+........................................................RRRR
+........................................................RRRR
+...............?........................................RRRR
+.........mmmm........h........................h.........RRRR
+...................======..................======.......RRRR
+.......mmm........................h.....................RRRR
+..........RR............................................RRRR
+.......mmmRR............................................RRRR
+..P..S....RR.............................!..............RRRR
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG

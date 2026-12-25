@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<!-- ---------------------------------------------------------------------------
+  Enemies and bosses on a bench. A developer tool, never loaded by the game.
+
+  Serve the repo (python tools/serve.py) and open /tools/test-foes.html
+    ?fast=1      no drawing at all: simulations run many times faster
+    ?standin=1   ignore art/cast, use the drawings made in code
+
+  In the console (time only moves when you ask for it):
+    await TF.ready()
+    TF.start({ kid: 'jo', foes: [['H', 300], ['A', 200, -90]] })   // letter, x, height
+    TF.start({ kid: 'jo', boss: 'tijera', w: 60 })                 // w in tiles
+    TF.step(60)                        // one second
+    TF.foe('H', 'splat', 'sara')       // can a bot beat it that way?
+    await TF.foes()                    // every enemy x every way
+    TF.bridge(8, 4)                    // a row of planes over a pit, 8 tiles apart
+    TF.fight('borron', 'pedro', { seed: 3 })     // a mediocre bot, 350 ms late
+    await TF.fights({ rounds: 3 })     // every boss x every kid
+    await TF.leaks()                   // 20 fights in one scene
+--------------------------------------------------------------------------- -->
+<html lang="es">
+<head><meta charset="utf-8"><title>Banco de pruebas: enemigos</title>
+<style>html,body{margin:0;background:#120a1e;overflow:hidden}canvas{display:block;image-rendering:pixelated}</style></head>
+<body><div id="game"></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+<script src="../js/characters.js"></script>
+<script src="../js/level.js"></script>
+<script src="../js/fx.js"></script>
+<script src="../js/critters.js"></script>
+<script src="../js/foes.js"></script>
+<script src="../js/bosses.js"></script>
+<script src="../js/hero.js"></script>
+<script src="../js/paint.js"></script>
+<script>
+const Q = new URLSearchParams(location.search), FAST = Q.has('fast');
+const TT = 16;
+if (FAST) Phaser.Textures.TextureSource.prototype.update = function () {};      // nothing to upload to
+
+class Load extends Phaser.Scene {
+  constructor() { super('load'); }
+  preload() {
+    this.load.setBaseURL('..');
+    this.load.json('manifest', 'art/pixel/manifest.json');
+    this.load.json('cast', 'art/cast/cast.json');
+    for (const k of ['sparkle', 'hitstar', 'swoosh']) this.load.image(k, 'art/cast/' + k + '.png');
+  }
+  create() {
+    const man = this.cache.json.get('manifest');
+    for (const c of GAME.CHARACTERS) {
+      const m = man[c.folder];
+      Object.assign(c, { cell: m.cell, anchor: m.anchor, figure: m.figure, frames: m.animations, attackReach: m.attackReach || 42 });
+      for (const a of ['idle', 'run', 'jump', 'attack']) this.load.spritesheet(GAME.sheetKey(c, a), `art/pixel/${c.folder}/${a}.png`, { frameWidth: c.cell[0], frameHeight: c.cell[1] });
+    }
+    GAME.SPRITES = Q.has('standin') ? {} : this.cache.json.get('cast') || {};
+    for (const [k, m] of Object.entries(GAME.SPRITES)) this.load.spritesheet(k, 'art/cast/' + m.file, { frameWidth: m.frame[0], frameHeight: m.frame[1] });
+    this.load.once('complete', () => { this.fill(); this.scene.start('bench', {}); });
+    this.load.start();
+  }
+  fill() {                                    // what this bench needs and the art may not have yet
+    const K = GAME.FoeKit, W = '#ffffff';
+    K.bake(this, 'splat', 24, 24, 3, p => p.ell(0, -12, 8, 7, W).ell(-8, -17, 3, 3, W).ell(8, -7, 3, 3, W));
+    K.bake(this, 'drop', 9, 11, 1, p => p.ell(0, -4, 3, 3, W));
+    K.bake(this, 'bubble', 24, 24, 1, p => p.arc(0, -12, 9, 0, 7, W, 2));
+    K.bake(this, 'sparkle', 7, 7, 1, p => p.ell(0, -3, 2, 2, W));
+    K.bake(this, 'hitstar', 15, 15, 1, p => p.ell(0, -7, 5, 5, W));
+    K.bake(this, 'bench-tiles', TT, TT, 20, (p, i) => {
+      if (i >= 16) p.rect(-8, -15, 16, 6, '#c98a4b').rect(-8, -15, 16, 2, '#f0c58d');
+      else p.rect(-8, -15, 16, 16, i % 2 ? '#a8744a' : '#a06c44').rect(-5, -9, 3, 2, '#8a5a38').rect(2, -4, 3, 2, '#8a5a38').rect(-8, -15, 16, i === 2 ? 4 : 0, '#6fc45a');
+    }, false);
+  }
+}
+
+class Bench extends Phaser.Scene {
+  constructor() { super('bench'); }
+  init(d) { this.d = d; }
+  create() {
+    const d = this.d, w = d.w || 40, h = 24, floor = 20, T = TT;
+    this.char = GAME.byId(d.kid || 'jo');
+    this.world = { id: 'bench', color: this.char.color };
+    this.spriteMeta = GAME.SPRITES;
+    this.fx = new GAME.Fx(this);
+    this.fx.say = (x, y, str) => {                   // the game's lettering lives in the interface files
+      const t = this.add.text(x, y, str, { fontFamily: 'monospace', fontSize: '12px', fontStyle: 'bold', color: '#fffaea' }).setStroke('#2a1f3d', 4).setOrigin(0.5, 1).setDepth(30);
+      this.tweens.add({ targets: t, y: y - 10, alpha: 0, duration: 950, onComplete: () => t.destroy() });
+    };
+    this.swim = !!d.swim;
+    // Whatever level the page configured last, this bench speaks plain tiles.
+    GAME.Level.SOLID_MAX = 15; GAME.Level.LEDGE = 16;
+    const data = [];
+    for (let y = 0; y < h; y++) data.push(Array.from({ length: w }, (_, x) => {
+      const pit = (d.pits || []).some(([a, b]) => x >= a && x < b);
+      if (y >= floor) return pit ? -1 : y === floor ? 2 : 6 + (x * 7 + y * 3) % 2;
+      if (!d.open && (x < 1 || x >= w - 1)) return 5;
+      if ((d.walls || []).some(([a, n]) => x === a && y >= floor - n)) return 6;
+      return (d.ledges || []).some(([a, b, n]) => x >= a && x < b && y === floor - n) ? 17 : -1;
+    }));
+    this.cameras.main.setBackgroundColor(d.bg || (this.swim ? '#7fb8d8' : '#cfe6d2'));
+    const map = this.make.tilemap({ data, tileWidth: T, tileHeight: T });
+    this.layer = map.createLayer(0, map.addTilesetImage('bench-tiles', 'bench-tiles', T, T, 0, 0), 0, 0);
+    this.layer.setCollisionBetween(0, 15);
+    this.layer.forEachTile(t => { if (t.index >= 16) t.setCollision(false, false, true, false); });
+    this.levelW = w * T; this.levelH = h * T; this.floorY = floor * T;
+    this.physics.world.setBounds(0, -300, this.levelW, this.levelH + 600);
+
+    Object.assign(this, { enemies: [], pages: [], blocks: [], kites: [], goal: null, finishing: false, hearts: GAME.COMBAT.hearts,
+      facing: 1, swing: null, lastGround: 0, lastJumpPress: -9999, jumpCut: false, landTimer: 0, invulnUntil: 0, knockUntil: 0,
+      busy: false, cart: false, kite: null, hurts: [], rewards: 0, downs: 0, want: {}, prev: {},
+      brain: null, stomps: 0, fell: 0, noSwing: !!d.noSwing, noSplat: !!d.noSplat });
+    const c = this.char, [cw, ch] = c.cell, [ax, ay] = c.anchor;
+    const pl = this.player = this.physics.add.sprite(d.x || 90, this.floorY - 1, GAME.sheetKey(c, 'idle'), 0).setOrigin(ax / cw, ay / ch).setDepth(15);
+    const bw = Phaser.Math.Clamp(Math.round(c.figure[0] * 0.42), 10, 22), bh = c.bodyH || Math.round(c.figure[1] * 0.86);
+    pl.body.setSize(bw, bh, false).setOffset(ax - Math.floor(bw / 2), ay + 1 - bh).setMaxVelocityY(GAME.WORLD.maxFall);
+    pl.setCollideWorldBounds(true);
+    this.physics.add.collider(pl, this.layer);
+    this.controls = { pressed: k => !!this.want[k] && !this.prev[k], held: k => !!this.want[k] };
+    this.paint = new GAME.Paint(this);
+    this.hero = new GAME.Hero(this);
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, this.levelW, this.levelH).startFollow(pl, true, 0.12, 0.12).setDeadzone(48, 40);
+
+    for (const [k, x, up = 0] of d.foes || []) this.enemies.push(GAME.FOES[k](this, x, this.floorY + up));
+    if (d.boss) this.enemies.push(this.boss = GAME.BOSSES[d.boss](this, d.bossX || this.levelW * 0.68, this.floorY)); else this.boss = null;
+  }
+  onIce() { return false; }
+  startSwing(time) { this.swing = { start: time, hit: new Set(), thrown: false }; }
+  hurt(fromX, time) {
+    if (time < this.invulnUntil || this.busy) return;
+    const C = GAME.COMBAT, b = this.player.body;
+    this.hero.reset();
+    this.hurts.push({ t: Math.round(time), x: Math.round(this.player.x), by: this.boss ? this.boss.state : '' });
+    this.hearts = Math.max(0, this.hearts - 1);
+    if (!this.hearts) this.hearts = C.hearts;             // the game would send you back to the hat
+    this.invulnUntil = time + C.hurtMs; this.knockUntil = time + 240; this.swing = null;
+    b.setVelocity((this.player.x < fromX ? -1 : 1) * C.knockX, -C.knockY);
+  }
+  dropReward() { this.rewards++; }
+  bossDown(b) { this.downs++; this.downBoss = b; }
+  update(time, delta) {
+    const p = this.player, b = p.body, over = Phaser.Geom.Intersects.RectangleToRectangle;
+    if (FAST) this.cameras.main.preRender();            // the camera only moves when it draws
+    this.prev = this.want; this.want = (this.brain && this.brain(time)) || {};
+    const ground = b.blocked.down;
+    if (ground) this.lastGround = time;
+    this.hero.move(time, delta, ground);
+    p.setFlipX(this.facing < 0);
+    this.stroke(time);
+    this.paint.update(time, delta);
+    const key = this.swing ? 'attack' : !ground ? 'jump' : Math.abs(b.velocity.x) > 10 ? 'run' : 'idle', n = this.char.frames[key] || 1;
+    p.setTexture(GAME.sheetKey(this.char, key), key === 'jump' ? (b.velocity.y < 0 ? 2 : 4) : key === 'attack' ? Math.min(n - 1, Math.floor((time - this.swing.start) / 80)) : Math.floor(time / 90) % n);
+    p.setAlpha(time < this.invulnUntil && Math.floor(time / 70) % 2 ? 0.35 : 1);
+    for (const e of this.enemies) e.update(time, p);
+    this.enemies = this.enemies.filter(e => e.alive);
+    const pr = new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height);
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const er = e.bounds();
+      if (!over(pr, er)) continue;
+      const above = b.velocity.y > 30 && b.bottom - er.top < 16;
+      if (e.solid && above && e.stompable !== false && !this.hero.pound) {
+        e.hit(p.x < e.sprite.x ? 1 : -1, 'stomp'); this.stomps++;
+        b.setVelocityY(-(e.bouncy || 1) * (this.controls.held('jump') ? GAME.MOVE.jump * 0.95 : GAME.COMBAT.stompBounce));
+        this.jumpCut = false; this.lastGround = -9999;
+      } else if (e.harmful && !this.hero.mighty) this.hurt(e.sprite.x, time);
+    }
+    if (p.y > this.levelH + 24) { p.setPosition(90, this.floorY - 1); b.setVelocity(0, 0); this.fell++; }
+  }
+  stroke(time) {
+    const s = this.swing;
+    if (!s) return;
+    const t = time - s.start, p = this.player, f = this.facing, fig = this.char.figure[1], reach = this.char.attackReach;
+    if (t >= 310) { this.swing = null; return; }
+    if (t < 90) return;
+    if (!s.thrown) {
+      s.thrown = true;
+      if (this.hero.power === 'wave') { if (!this.noSwing) this.paint.touch(new Phaser.Geom.Rectangle(p.x - 86, p.y - 80, 172, 116), f, 'wave', s.hit); }
+      else if (!this.noSplat) this.paint.throwSplat(p.x + f * (reach - 14), p.y - fig * 0.5, f, this.char.color, GAME.PAINT.splatRange * (this.hero.power === 'wall' ? 1.65 : 1));
+    }
+    if (t <= 265 && !this.noSwing) {
+      const back = p.x - f * 6, top = p.y - fig - 8;
+      this.paint.touch(new Phaser.Geom.Rectangle(f > 0 ? back : back - reach - 6, top, reach + 6, p.y + 4 - top), f, 'swing', s.hit);
+    }
+  }
+}
+
+GAME.game = new Phaser.Game({
+  type: FAST ? Phaser.HEADLESS : Phaser.AUTO, parent: 'game', width: 640, height: 360, pixelArt: true, roundPixels: true,
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 640, height: 360 },
+  physics: { default: 'arcade', arcade: { gravity: { y: GAME.WORLD.gravity }, debug: Q.has('debug') } },
+  scene: [Load, Bench], audio: { noAudio: true },
+});
+
+// ===========================================================================
+window.TF = (() => {
+  const KIDS = GAME.CHARACTERS.map(c => c.id), REACT = 21;            // frames: 350 ms
+  const realNow = Date.now.bind(Date), realRandom = Math.random;
+  let t = 0, off = 0, on = false;
+  const scene = () => GAME.game.scene.getScene('bench');
+  const nap = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+
+  function step(n = 1) {
+    if (!on) { on = true; t = performance.now() + 1e6; Date.now = () => realNow() + off; GAME.game.loop.stop(); }
+    const g = GAME.game;
+    for (let i = 0; i < n; i++) { t += 16.667; off += 16.667; if (FAST) g.headlessStep(t, 16.667); else g.step(t, 16.667); }
+    return scene();
+  }
+  function seed(n) {
+    if (n === undefined) { Math.random = realRandom; return; }
+    let a = (n * 2654435761) >>> 0 || 1;
+    Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  }
+  /** Wait for the art to load, even in a tab that isn't showing. */
+  async function ready() {
+    for (let i = 0; i < 400 && !GAME.game.scene.isActive('bench'); i++) { step(1); await new Promise(r => setTimeout(r, 20)); }
+    return GAME.game.scene.isActive('bench');
+  }
+  function start(d = {}) {
+    GAME.game.scene.getScenes(true)[0].scene.start('bench', d);
+    step(2);
+    return scene();
+  }
+
+  // --- one enemy, one way of beating it -----------------------------------------
+  // (A plane to splat flies lower: Francisco can't throw paint in the air, he pounds.)
+  const HIGH = { F: -58, A: -70, O: -70 };
+  function foe(letter, how, kid = 'jo', o = {}) {
+    seed(o.seed || 7);
+    const swim = letter === 'O';
+    const s = start({ kid, swim, x: 120, w: 44, foes: [[letter, 380, letter === 'A' && how === 'splat' ? -40 : HIGH[letter] || 0]], noSwing: how === 'splat', noSplat: how === 'swing' });
+    const e = s.enemies[0], reach = s.char.attackReach, p = s.player;
+    let hits = 0, f = 0, hold = 0;
+    const h = e.hit.bind(e);
+    e.hit = (d, w) => { hits++; h(d, w); };
+    s.brain = () => {
+      f++;
+      if (!e.alive) return {};
+      const b = e.bounds(), dx = b.centerX - p.x, d = Math.abs(dx), w = {}, go = Math.sign(dx) > 0 ? 'right' : 'left', ground = p.body.blocked.down;
+      const away = Math.sign(dx) > 0 ? 'left' : 'right';
+      if (how === 'stomp') {
+        const ready = !(e.state === 'charge' || e.state === 'windup' || e.state === 'hop');
+        if (swim) {                                            // get above it, then sink onto it
+          if (p.y > b.top - 26 && d > 14) { if (f % 22 < 3) w.jump = true; if (d < 60) w[away] = true; } else if (d > 5) w[go] = true;
+        } else if (ground) { if (d > 96 || !ready) { if (d > 100) w[go] = true; else if (d < 80 && !ready) w[away] = true; } else { w[go] = true; hold = 26; } }
+        else if (d > 5) w[go] = true;
+        if (hold > 0) { hold--; w.jump = true; }
+        return w;
+      }
+      const near = how === 'splat' ? reach + 62 : reach + b.width / 2 - 12, min = how === 'splat' ? reach + 18 : 26;
+      if (d > near) w[go] = true; else if (d < min && ground) w[away] = true; else {
+        if ((s.facing > 0) !== (dx > 0)) w[go] = true;
+        else if (!s.swing && f % 4 === 0) w.attack = true;
+      }
+      if (swim) { if (p.y - s.char.figure[1] * 0.5 > b.centerY + 8 && f % 22 < 3) w.jump = true; }
+      else if (b.bottom < p.y - s.char.figure[1] * (how === 'splat' ? 0.5 : 1) - 8 && ground && d < near + 20) hold = 14;      // up there: jump and swing
+      if (hold > 0) { hold--; w.jump = true; }
+      return w;
+    };
+    let secs = 0;
+    while (e.alive && secs < 40) { step(6); secs += 0.1; }
+    const r = { letter, how, kid, beaten: !e.alive && hits > 0, secs: +secs.toFixed(1), hits, hurts: s.hurts.length };
+    seed();
+    return r;
+  }
+  async function foes(kids = KIDS) {
+    const out = [];
+    for (const l of 'HYJFNAUEO') for (const how of ['swing', 'splat', 'stomp']) {
+      if (how === 'stomp' && (l === 'U' || l === 'A')) continue;           // not that way, by design
+      for (const kid of kids) {
+        if (kid === 'baltazar' && how === 'splat') continue;               // his is a wave
+        out.push(foe(l, how, kid)); await nap();
+      }
+    }
+    const bad = out.filter(r => !r.beaten);
+    return { runs: out.length, failed: bad, table: out.reduce((m, r) => {
+      const k = r.letter + ' ' + r.how, a = m[k] = m[k] || { ok: 0, of: 0, secs: 0, hurts: 0 };
+      a.of++; a.ok += r.beaten; a.secs = Math.max(a.secs, r.secs); a.hurts += r.hurts; return m;
+    }, {}) };
+  }
+
+  /** Crossing a pit on a row of paper planes, bouncing from one to the next.
+   *  gap: tiles between planes. Returns how many tries out of 12 made it. */
+  function bridge(gap = 8, n = 4, kid = 'jo', up = 48) {
+    let ok = 0;
+    for (let k = 0; k < 12; k++) {
+      const x0 = 26 * TT, foes = Array.from({ length: n }, (_, i) => ['A', x0 + (i + 0.5) * gap * TT, -up]), end = 26 + Math.round(n * gap);
+      const s = start({ kid, w: end + 24, x: x0 - 40, pits: [[26, end]], foes });
+      const row = s.enemies.slice(), p = s.player; let next = 0, was = 0, hold = 0;
+      step(k * 25);
+      s.brain = () => {
+        if (s.stomps > was) { was = s.stomps; next++; }
+        const e = row[next], w = {}, ground = p.body.blocked.down, goal = e ? e.sprite.x + e.dir * 10 : (end + 3) * TT;
+        if (ground && p.x < x0 && (!e || e.sprite.x - p.x < 120)) hold = 26;
+        if (hold > 0) { hold--; w.jump = true; }
+        if (ground && p.x < x0 && hold <= 0) return w;
+        if (goal > p.x + 6) w.right = true; else if (goal < p.x - 6) w.left = true;
+        return w;
+      };
+      for (let f = 0; f < 900 && !s.fell && p.x < end * TT; f++) step(1);
+      if (!s.fell && p.x >= end * TT) ok++;
+    }
+    return ok + '/12';
+  }
+
+  // --- a boss against a child-like bot ---------------------------------------------
+  // It sees the world as it was 350 ms ago, misses a warning now and then, isn't
+  // precise about where it stands, and presses the brush at its own pace.
+  function bot(s, o = {}) {
+    const seen = [], boss = s.boss, p = s.player, clumsy = o.clumsy === undefined ? 0.15 : o.clumsy;
+    const lateBy = o.late === undefined ? REACT : o.late;
+    let f = 0, hold = 0, press = 0, blind = 0, slack = 0, roam = 0, dodge = 0;
+    return () => {
+      f++;
+      seen.push({ x: boss.sprite.x, state: boss.state, dir: boss.dir, danger: boss.harmful, box: boss.bounds(), solid: boss.solid,
+        marks: boss.marks.map(m => ({ x: m.x, w: m.w, k: m.k })), lane: boss.lane && { ...boss.lane },
+        bits: s.enemies.filter(e => e !== boss && e.solid).map(e => { const b = e.bounds(); return { x: b.centerX, y: b.centerY, w: b.width, h: b.height, top: b.top, bottom: b.bottom, bad: e.harmful, ball: e.owner === boss, copy: b.width > 40 }; }) });
+      if (seen.length > lateBy + 9) seen.shift();
+      const v = seen[Math.max(0, seen.length - 1 - lateBy)], v0 = seen[0], w = {}, ground = p.body.blocked.down, swim = s.swim;
+      if (f % 45 === 0) { blind = Math.random() < clumsy ? 1 : 0; slack = (Math.random() - 0.5) * 24; }
+      const L = boss.l + 14, R = boss.r - 14;
+      const go = x => { if (x > p.x + 5) w.right = true; else if (x < p.x - 5) w.left = true; };
+      const jump = () => { if (ground && !hold) hold = 22; };
+      if (!boss.active) { go(boss.x0); return w; }
+
+      if (v.state === 'open') {
+        // His turn is over: go and paint him.
+        const d = v.box.centerX - p.x, near = s.char.attackReach + v.box.width / 2 - 14;
+        if (Math.abs(d) > near) go(v.box.centerX);
+        else if ((s.facing > 0) !== (d > 0)) w[d > 0 ? 'right' : 'left'] = true;
+        else if (--press < 0) { w.attack = true; press = (o.timid ? 100 : 26) + Math.floor(Math.random() * 16); }
+        if (swim && p.y > s.floorY - 12 && f % 40 < 3) w.jump = true;
+      } else if (!blind) {
+        // Standing on a mark: walk off it, towards the roomier side.
+        // (Something standing there, like a tentacle, is as good as a mark.)
+        for (const b of v.bits) if (b.bad && !b.ball && b.bottom > p.y - 60 && v0.bits.some(q => Math.abs(q.x - b.x) < 4 && Math.abs(q.y - b.y) < 20)) v.marks.push({ x: b.x, w: b.w + 8, k: 1 });
+        const on = v.marks.filter(m => Math.abs(m.x - p.x) < m.w / 2 + 15).sort((a, b) => b.k - a.k)[0];
+        if (on) {
+          if (!dodge) {
+            const free = d => { const x = on.x + d * (on.w / 2 + 28); return x > L && x < R && !v.marks.some(m => m !== on && Math.abs(m.x - x) < m.w / 2 + 12); };
+            dodge = free(Math.sign(p.x - on.x) || 1) ? Math.sign(p.x - on.x) || 1 : -(Math.sign(p.x - on.x) || 1);
+          }
+          go(p.x + dodge * 40);
+        } else dodge = 0;
+        // The charge, a wave, a ball, a long cut: jump over what comes low.
+        const vx = v.box.centerX - v0.box.centerX;                              // over 9 frames
+        const gap = Math.abs(v.box.centerX - p.x) - v.box.width / 2;
+        if (v.danger && Math.abs(vx) > 8 && Math.sign(p.x - v.box.centerX) === Math.sign(vx) && v.box.bottom > p.y - 50 && !(v.lane && !v.lane.low)) {
+          const eta = gap / (Math.abs(vx) / 9) - lateBy;                       // frames until it arrives, really
+          if (eta < 15 + slack / 4) jump();
+        }
+        for (const b of v.bits) {
+          if (!b.bad) continue;
+          const was = v0.bits.find(q => Math.abs(q.y - b.y) < 30 && Math.abs(q.x - b.x) < 40), u = was ? (b.x - was.x) / 9 : 0;
+          if (b.ball) {
+            // A slow ball: paint it back if it comes near, else step aside.
+            const nx = b.x + u * lateBy, d = nx - p.x;
+            if (Math.abs(d) < s.char.attackReach + 34 && b.y > p.y - 130 && !s.swing) { if ((s.facing > 0) !== (d > 0)) w[d > 0 ? 'right' : 'left'] = true; else w.attack = f % 3 === 0; }
+          } else if (Math.abs(u) > 1 && b.bottom > p.y - 8 && Math.sign(p.x - b.x) === Math.sign(u)) {
+            if ((Math.abs(b.x - p.x) - b.w / 2) / Math.abs(u) - lateBy < 15 + slack / 4) jump();
+          }
+        }
+        // Otherwise keep a middling distance, wandering a bit.
+        if (!w.left && !w.right) {
+          const d = p.x - v.box.centerX, side = Math.sign(d) || 1;
+          if (v.state === 'aim' || v.state === 'charge') { /* stand and wait for it */ }
+          else if (Math.abs(d) < 105) go(p.x + (p.x + side * 60 > L && p.x + side * 60 < R ? side : -side) * 60);
+          else if (Math.abs(d) > 230) go(v.box.centerX + side * 200);
+          else if (f % 200 < 25) go(p.x + (roam = f % 200 === 0 ? -roam || 1 : roam || 1) * 30);
+        }
+        if (v.lane && !v.lane.low) hold = 0;                                   // high: feet on the ground
+      }
+      if (swim && ((p.y > s.floorY - 60 && v.state !== 'open' && f % 24 < 3))) w.jump = true;
+      if (hold > 0) { hold--; w.jump = true; }
+      return w;
+    };
+  }
+  function fight(id, kid = 'jo', o = {}) {
+    seed(o.seed || 1);
+    const s = start({ kid, boss: id, w: o.w || 44, x: 100, swim: o.swim === undefined ? id === 'pulpo' : o.swim, ledges: o.ledges, open: o.open, pits: o.pits, noSplat: o.noSplat });
+    s.brain = bot(s, o);
+    const boss = s.boss;
+    let secs = 0, begun = 0, opens = 0, last = '', err = null;
+    const by = {}, off = { n: 0 };
+    try {
+      while (!s.downs && secs < (o.max || 240)) {
+        step(1); secs += 1 / 60;
+        if (!begun && boss.active) begun = secs;
+        if (boss.state !== last) { last = boss.state; if (last === 'open') opens++; }
+        // Rule check: nothing may hurt from off screen.
+        const v = s.cameras.main.worldView;
+        for (const e of s.enemies) if (e.harmful && e !== boss) { const b = e.bounds(); if (Math.abs(b.centerX - s.player.x) < 60 && Math.abs(b.centerY - s.player.y) < 120 && (b.bottom < v.y || b.right < v.x || b.x > v.right)) off.n++; }
+      }
+    } catch (e) { err = e.stack.split('\n').slice(0, 3).join(' | '); }
+    s.hurts.forEach(h => { by[h.by] = (by[h.by] || 0) + 1; });
+    const r = { id, kid, won: s.downs === 1, secs: Math.round(secs - begun), hurts: s.hurts.length, by, opens, hp: boss.hp, offscreen: off.n };
+    if (err) r.err = err;
+    if (s.fell) r.fell = s.fell;
+    seed();
+    return r;
+  }
+  async function fights(o = {}) {
+    const out = [];
+    for (const id of o.ids || Object.keys(GAME.BOSSES)) for (const kid of o.kids || KIDS) for (let i = 0; i < (o.rounds || 1); i++) {
+      out.push(fight(id, kid, Object.assign({}, o, { seed: 11 + i * 17 + KIDS.indexOf(kid) }))); await nap();
+      TF.progress = out.length;
+    }
+    const sum = {};
+    for (const r of out) (sum[r.id] = sum[r.id] || []).push(r);
+    const mid = a => a.sort((x, y) => x - y)[a.length >> 1];
+    return { summary: Object.fromEntries(Object.entries(sum).map(([id, l]) => [id, {
+      won: l.filter(r => r.won).length + '/' + l.length, secs: [Math.min(...l.map(r => r.secs)), mid(l.map(r => r.secs)), Math.max(...l.map(r => r.secs))].join(' / '),
+      hurts: [Math.min(...l.map(r => r.hurts)), mid(l.map(r => r.hurts)), Math.max(...l.map(r => r.hurts))].join(' / '), opens: mid(l.map(r => r.opens)), offscreen: l.reduce((n, r) => n + r.offscreen, 0),
+      by: l.reduce((m, r) => { for (const k in r.by) m[k] = (m[k] || 0) + r.by[k]; return m; }, {}) }])), errors: [...new Set(out.map(r => r.err).filter(Boolean))], runs: out };
+  }
+
+  // --- does anything stay behind? ----------------------------------------------------
+  const count = s => ({ objects: s.children.length, tweens: s.tweens.getTweens().length, timers: s.time._active.length + s.time._pendingInsertion.length,
+    bodies: s.physics.world.bodies.size, colliders: s.physics.world.colliders.getActive().length + s.physics.world.colliders._pending.length,
+    events: s.events.eventNames().reduce((n, e) => n + s.events.listenerCount(e), 0), textures: Object.keys(s.textures.list).length });
+  async function leaks(n = 20) {
+    // All of it inside ONE scene, so nothing is swept up by a restart.
+    const s = start({ kid: 'jo', w: 44, x: 300 });
+    s.invulnUntil = Infinity; step(200);
+    const round = (id, i) => {
+      if (id.length > 1) {
+        const b = GAME.BOSSES[id](s, 420, s.floorY); s.enemies.push(b);
+        step(120);
+        for (let k = 0, next = 0; b.alive && k < 6000; k++) { step(1); if (b.state === 'open' && k > next) { b.hit(1, 'swing'); next = k + 40; } }
+        step(200); b.sprite.destroy();
+      } else {
+        const e = GAME.FOES[id](s, 420, s.floorY + (HIGH[id] || 0)); s.enemies.push(e);
+        step(60 + 40 * (i % 8)); e.hit(1, 'splat'); while (e.alive) { step(20); e.hit(1, 'splat'); }
+        step(220);
+      }
+    };
+    const all = ['H', 'Y', 'J', 'F', 'N', 'A', 'U', 'E', 'O', ...Object.keys(GAME.BOSSES)];
+    for (const id of all) round(id, 7);                       // first time: textures get baked
+    step(400);
+    const before = count(s);
+    const res = {};
+    for (const id of all) { for (let i = 0; i < (id.length > 1 ? Math.ceil(n / 4) : n); i++) { round(id, i); await nap(); } step(300); res[id] = JSON.stringify(count(s)) === JSON.stringify(before) ? 'clean' : count(s); }
+    return { before, after: count(s), enemiesLeft: s.enemies.length, downs: s.downs, res };
+  }
+
+  /** A strip of film: n pictures, one every `every` steps, of the part of the
+   *  screen [x, y, w, h], over the page. TF.film(0) takes it away. */
+  function film(n, every = 12, [x, y, w, h] = [0, 120, 640, 240], cols = 2, zoom = 1) {
+    const old = document.getElementById('film'); if (old) old.remove();
+    if (!n) return;
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.id = 'film'; c.width = cols * (w * zoom + 4); c.height = Math.ceil(n / cols) * (h * zoom + 4);
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:9;background:#fff';
+    g.imageSmoothingEnabled = false;
+    const said = [];
+    for (let i = 0; i < n; i++) {
+      step(every);
+      const X = (i % cols) * (w * zoom + 4), Y = Math.floor(i / cols) * (h * zoom + 4), k = GAME.game.canvas.width / 640;
+      g.drawImage(GAME.game.canvas, x * k, y * k, w * k, h * k, X, Y, w * zoom, h * zoom);
+      const s = scene(); said.push(s.boss ? s.boss.state : s.enemies.map(e => e.state).join());
+      g.fillStyle = '#000'; g.font = '10px monospace'; g.fillText(i + ' ' + said[i], X + 3, Y + 10);
+    }
+    document.body.appendChild(c);
+    return said;
+  }
+
+  /** Run something long without blocking; poll TF.done. */
+  function job(p) { TF.done = null; p.then(r => { TF.done = r; }, e => { TF.done = { error: e.stack }; }); return 'running'; }
+  return { film, ready, bridge, start, step, foe, foes, fight, fights, leaks, bot, seed, count, job, KIDS, scene, done: null, progress: 0 };
+})();
+</script></body></html>

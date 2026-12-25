@@ -38,17 +38,17 @@ GAME.Controls = class Controls {
     this.consumed = this.blank();
     this.byPointer = {};           // pointerId -> button id
 
-    // Phaser tracks one pointer by default; without these, holding right and
-    // tapping jump would cancel the hold.
-    scene.input.addPointer(3);
+    // main.js already allocates four touch pointers for the whole game.
+    // Adding more per level would exhaust Phaser's global pointer pool.
 
     scene.input.on('pointerdown', (p) => {
+      if (scene.menu) return;
       const b = this.hitTest(p.x, p.y);
       if (b) { this.byPointer[p.id] = b.id; this.latch[b.id] = true; }
     });
     scene.input.on('pointermove', (p) => {
       if (!p.isDown) { delete this.byPointer[p.id]; return; }
-      const b = this.hitTest(p.x, p.y);
+      const b = this.hitTest(p.x, p.y, this.byPointer[p.id]);
       if (b) this.byPointer[p.id] = b.id; else delete this.byPointer[p.id];
     });
     const release = (p) => { delete this.byPointer[p.id]; };
@@ -56,6 +56,14 @@ GAME.Controls = class Controls {
     scene.input.on('pointerupoutside', release);
     scene.input.on('pointercancel', release);
     scene.input.on('gameout', () => { this.byPointer = {}; });
+    const reset = () => {
+      this.byPointer = {};
+      this.latch = this.blank();
+      this.state = this.blank();
+      this.draw();
+    };
+    scene.game.events.on('blur', reset);
+    scene.events.once('shutdown', () => scene.game.events.off('blur', reset));
 
     const kb = scene.input.keyboard;
     this.keys = kb.addKeys({
@@ -66,6 +74,9 @@ GAME.Controls = class Controls {
       z: Phaser.Input.Keyboard.KeyCodes.Z,
       x: Phaser.Input.Keyboard.KeyCodes.X,
       f: Phaser.Input.Keyboard.KeyCodes.F,
+      a: Phaser.Input.Keyboard.KeyCodes.A,
+      d: Phaser.Input.Keyboard.KeyCodes.D,
+      w: Phaser.Input.Keyboard.KeyCodes.W,
     });
     kb.addCapture([
       Phaser.Input.Keyboard.KeyCodes.LEFT, Phaser.Input.Keyboard.KeyCodes.RIGHT,
@@ -75,9 +86,9 @@ GAME.Controls = class Controls {
 
     this.gfx = scene.add.graphics().setScrollFactor(0).setDepth(1000);
     const blade = this.buttons.find(b => b.glyph === 'blade');
-    if (scene.textures.exists('keyblade')) {
-      this.bladeIcon = scene.add.image(blade.x, blade.y, 'keyblade')
-        .setScale(2).setAngle(-35).setScrollFactor(0).setDepth(1001).setAlpha(0.8);
+    if (scene.textures.exists('brush')) {
+      this.bladeIcon = scene.add.image(blade.x, blade.y, 'brush')
+        .setScale(1.6).setAngle(-35).setScrollFactor(0).setDepth(1001).setAlpha(0.8);
     }
     this.draw();
   }
@@ -86,11 +97,14 @@ GAME.Controls = class Controls {
 
   /** Nearest containing button, so overlapping hit zones can't fire two
    *  directions at once. */
-  hitTest(px, py) {
+  hitTest(px, py, previous) {
     let best = null, bestD = Infinity;
     for (const b of this.buttons) {
       const d = Phaser.Math.Distance.Squared(px, py, b.x, b.y);
-      if (d <= b.hit * b.hit && d < bestD) { bestD = d; best = b; }
+      // Allow thumbs to drift. Require a deliberate slide to change buttons.
+      const radius = b.hit + (previous === b.id ? 21 : 0);
+      const cost = d - (previous === b.id ? 1300 : 0);
+      if (d <= radius * radius && cost < bestD) { bestD = cost; best = b; }
     }
     return best;
   }
@@ -105,7 +119,7 @@ GAME.Controls = class Controls {
     // (1) polled pointers
     for (const p of this.scene.input.manager.pointers) {
       if (!p || !p.isDown) continue;
-      const b = this.hitTest(p.x, p.y);
+      const b = this.hitTest(p.x, p.y, this.byPointer[p.id]);
       if (b) s[b.id] = true;
     }
     // (2) event bookkeeping
@@ -115,9 +129,9 @@ GAME.Controls = class Controls {
     for (const n in this.consumed) if (this.consumed[n]) s[n] = true;
 
     const k = this.keys;
-    if (k.left.isDown) s.left = true;
-    if (k.right.isDown) s.right = true;
-    if (k.space.isDown || k.up.isDown) s.jump = true;
+    if (k.left.isDown || k.a.isDown) s.left = true;
+    if (k.right.isDown || k.d.isDown) s.right = true;
+    if (k.space.isDown || k.up.isDown || k.w.isDown) s.jump = true;
     if (k.z.isDown || k.x.isDown || k.f.isDown) s.attack = true;
 
     const changed = ['left', 'right', 'jump', 'attack'].some(n => s[n] !== this.state[n]);
@@ -135,12 +149,13 @@ GAME.Controls = class Controls {
     g.clear();
     for (const b of this.buttons) {
       const on = this.state[b.id];
-      g.fillStyle(0xffffff, on ? 0.30 : 0.12);
-      g.fillCircle(b.x, b.y, b.r);
-      g.lineStyle(2, 0xffffff, on ? 0.85 : 0.42);
-      g.strokeCircle(b.x, b.y, b.r);
-      g.fillStyle(0xffffff, on ? 0.98 : 0.72);
-      this.glyph(g, b);
+      const accent = b.id === 'jump' ? 0x7dffe3 : b.id === 'attack' ? 0xffd26f : 0xe7eeff;
+      const y = b.y + (on ? 3 : 0);
+      g.fillStyle(0x15142b, on ? 0.58 : 0.32).fillCircle(b.x, b.y + 3, b.r);
+      g.fillStyle(on ? accent : 0x211e43, on ? 0.49 : 0.19).fillCircle(b.x, y, b.r - 1);
+      g.lineStyle(on ? 3 : 2, accent, on ? 1 : 0.77).strokeCircle(b.x, y, b.r - 1);
+      g.fillStyle(on ? 0xffffff : accent, on ? 1 : 0.92);
+      this.glyph(g, { ...b, y });
     }
   }
 
@@ -154,10 +169,11 @@ GAME.Controls = class Controls {
         g.fillTriangle(b.x - s * 0.55, b.y - s, b.x - s * 0.55, b.y + s, b.x + s * 0.75, b.y);
         break;
       case 'up':
+        g.fillRect(b.x - 6, b.y + 6, 12, 12);
         g.fillTriangle(b.x - s, b.y + s * 0.55, b.x + s, b.y + s * 0.55, b.x, b.y - s * 0.75);
         break;
       case 'blade':
-        if (this.bladeIcon) this.bladeIcon.setAlpha(this.state.attack ? 1 : 0.8);
+        if (this.bladeIcon) this.bladeIcon.setY(b.y).setAlpha(this.state.attack ? 1 : 0.95);
         else g.fillCircle(b.x, b.y, s * 0.85);
         break;
     }

@@ -12,13 +12,13 @@
  * play screen calling a helper an old characters.js doesn't have). A re-check
  * that finds nothing new costs one tiny 304 reply.
  * ------------------------------------------------------------------------- */
-const CACHE = 'kingdom-kids-v2';
+const CACHE = 'abuela-magica-v1';
 
 self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
+    for (const key of await caches.keys()) if (/^(kingdom-kids|abuela-magica)-/.test(key) && key !== CACHE) await caches.delete(key);
     await self.clients.claim();
   })());
 });

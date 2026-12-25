@@ -8,7 +8,7 @@
  * Sizes are no longer here. With real pixel art nothing may be scaled at
  * runtime -- every sprite is drawn 1:1 or the pixels stop matching -- so the
  * hand-tuned sizes moved into art/pixel_spec.json, and cell / anchor / figure /
- * Keyblade grip are read from art/pixel/manifest.json, which tools/pixelize.py
+ * brush grip are read from art/pixel/manifest.json, which tools/pixelize.py
  * writes.
  * ------------------------------------------------------------------------- */
 window.GAME = window.GAME || {};
@@ -21,22 +21,24 @@ GAME.WORLD = {
   maxFall: 620,
 };
 
-/* Everyone moves the same. With per-kid jump strength, Baltazar cleared half
- * the gap Pedro did, so any level fair to one was impossible or trivial for
- * another. The kids differ in how they look, not in how far they can jump. */
+/* Everyone runs and jumps the same, so every level is fair to all seven. What
+ * sets them apart is their power (js/hero.js), which only opens shortcuts. */
 GAME.MOVE = {
-  speed: 165,          // px/s
+  speed: 180,          // px/s
+  accel: 1500,         // px/s^2 on the ground: full speed in ~0.12 s
+  brake: 2100,
+  airAccel: 1250,
   jump: 520,           // launch speed -> ~108px (6.7 tiles) at full height
-  jumpCut: 0.45,       // releasing jump early multiplies the rise by this
-  coyoteMs: 90,        // can still jump this long after running off a ledge
-  bufferMs: 110,       // a jump pressed this long before landing still fires
+  jumpCut: 0.55,       // releasing jump early multiplies the rise by this
+  coyoteMs: 140,       // can still jump this long after running off a ledge
+  bufferMs: 160,       // a jump pressed this long before landing still fires
 };
 
 GAME.COMBAT = {
   hearts: 4,
   hurtMs: 1300,        // invulnerable after a hit
   knockX: 150, knockY: 250,
-  // Keyblade swing. With a generated slash the sheet's frames are spread over
+  // Brush swing. With a generated slash the sheet's frames are spread over
   // the swing: ready -> wind-up -> strike -> follow-through, and the strike is
   // held a moment so the hit reads. Frame times in ms, one per sheet frame.
   slashMs: [40, 70, 110, 90],
@@ -46,27 +48,6 @@ GAME.COMBAT = {
   hitFrom: 40, hitTo: 210,
   reach: { w: 42 },          // hit box depth in front of the kid; height = the kid
   stompBounce: 360,
-};
-
-/* Enemies. The challenge is the platforming; enemies are easy to read and
- * easy to beat. Every attack has a long, visible tell, and a hyena that's been
- * hit once stands dizzy (and harmless) long enough for the second hit. */
-GAME.SHADOW = {
-  walk: 26, chase: 40,
-  lungeRange: 56,        // hops at a kid this close, on the same level
-  windupMs: 750,         // the crouch before it -- the kid's cue
-  lungeMs: 240, lungeSpeed: 140,
-  lungeEvery: 3400,
-};
-GAME.HYENA = {
-  walk: 30,
-  sight: 130,            // spots a kid this far away on its own level
-  windupMs: 900,         // flashes and crouches, then...
-  chargeMs: 480, charge: 165,
-  restMs: 1600,          // pants after a charge -- the moment to hit it
-  cooldownMs: 3600,
-  hp: 2,
-  dizzyMs: 1800,         // after the first hit: harmless, waiting for the second
 };
 
 /* Velocity-driven jump frames (unchanged from milestone 1). vy is normalised
@@ -82,66 +63,92 @@ GAME.JUMP_FRAMES = [
 GAME.LAND_FRAME = 0;
 GAME.LAND_MS = 90;
 
+const kidAnims = (run) => ({ idle: { fps: 6 }, run: { fps: run }, jump: {}, attack: {} });
+/* Each kid owns a colour: the world the grandmother painted for them. */
 GAME.CHARACTERS = [
-  { id: 'baltazar',  name: 'Baltazar',  folder: 'Baltazar',  tint: 0xffb347,
-    anims: { idle: { fps: 6 }, run: { fps: 11 }, jump: {}, attack: {} } },
-  { id: 'francisco', name: 'Francisco', folder: 'Francisco', tint: 0xffb347,
-    anims: { idle: { fps: 6 }, run: { fps: 12 }, jump: {}, attack: {} } },
-  { id: 'jo',        name: 'Jo',        folder: 'Jo',        tint: 0x7fd4ff,
-    anims: { idle: { fps: 6 }, run: { fps: 12 }, jump: {}, attack: {} } },
-  { id: 'olimpia',   name: 'Olimpia',   folder: 'Olimpia',   tint: 0x7fd4ff,
-    anims: { idle: { fps: 6 }, run: { fps: 12 }, jump: {}, attack: {} } },
-  { id: 'pedro',     name: 'Pedro',     folder: 'Pedro',     tint: 0xffb347,
-    anims: { idle: { fps: 6 }, run: { fps: 12 }, jump: {}, attack: {} } },
-  { id: 'sara',      name: 'Sara',      folder: 'Sara',      tint: 0x7fd4ff,
-    anims: { idle: { fps: 6 }, run: { fps: 12 }, jump: {}, attack: {} } },
+  { id: 'baltazar',  name: 'Baltazar',  folder: 'Baltazar',  color: 0xff9a2e, bodyH: 30, anims: kidAnims(12),
+    power: { id: 'wave', name: '¡BUAAA!', how: 'Cabe en túneles chiquitos y su llanto pinta todo a su alrededor.' } },
+  { id: 'francisco', name: 'Francisco', folder: 'Francisco', color: 0x4fc34a, anims: kidAnims(13),
+    power: { id: 'pound', name: 'Pisotón', how: 'Pinta en el aire y cae como una roca. Rompe bloques.' } },
+  { id: 'jo',        name: 'Jo',        folder: 'Jo',        color: 0xff7eb6, anims: kidAnims(13),
+    power: { id: 'double', name: 'Doble salto', how: 'Salta otra vez cuando estás en el aire.' } },
+  { id: 'olimpia',   name: 'Olimpia',   folder: 'Olimpia',   color: 0x9b5cff, anims: kidAnims(13),
+    power: { id: 'glide', name: 'Paraguas mágico', how: 'Deja apretado el salto y baja flotando.' } },
+  { id: 'pedro',     name: 'Pedro',     folder: 'Pedro',     color: 0x2f8dff, anims: kidAnims(13),
+    power: { id: 'dash', name: 'Embestida', how: 'Pinta mientras corres y sale disparado. Rompe bloques.' } },
+  { id: 'sara',      name: 'Sara',      folder: 'Sara',      color: 0xff4a4a, anims: kidAnims(13),
+    power: { id: 'wall', name: 'Salto de pared', how: 'Salta contra un muro para subir. Su pintura llega más lejos.' } },
+  // Newborn: she rides a little cloud. Too tall for the tunnels, which are Baltazar's.
+  { id: 'julieta',   name: 'Julieta',   folder: 'Julieta',   color: 0xffc53d, bodyH: 38, anims: kidAnims(8),
+    power: { id: 'float', name: 'Nubecita', how: 'Deja apretado el salto: flota un ratito y llueve pintura.' } },
 ];
+GAME.CHARACTERS.forEach(c => { c.tint = c.color; });
 
-/* Worlds, in order. Each has its own art folder (tools/build_gen_art.py),
- * level text, Disney friend and charging enemy (level letter 'Y'). `thumb` is
- * the corner of the window onto its far background shown on the world map. */
+/* The seven painted worlds, in the order of the book. `thumb` is the corner of
+ * the window onto the far background shown on the book's page. */
 GAME.WORLDS = [
-  { id: 'pride', name: 'Pride Lands', level: 'levels/pride_lands.txt', art: 'art/world/pride',
-    friend: 'simba', charger: 'hyena', thumb: [470, 160] },
-  { id: 'arendelle', name: 'Arendelle', level: 'levels/arendelle.txt', art: 'art/world/arendelle',
-    friend: 'olaf', charger: 'wolf', thumb: [475, 40] },
-  { id: 'seoul', name: 'Neon Seoul', level: 'levels/neon_seoul.txt', art: 'art/world/seoul',
-    friend: 'derpy', charger: 'demon', thumb: [128, 81] },
-  { id: 'spider', name: 'Spider City', level: 'levels/spider_city.txt', art: 'art/world/spider',
-    friend: null, charger: 'goblin', thumb: [128, 46] },     // here the kid is the web-swinger, on their own
+  { id: 'jardin',  name: 'El jardín gigante',    kid: 'francisco', color: 0x4fc34a, friend: 'brote',
+    blurb: 'Lo pinté para Francisco, que quería ser del porte de una hormiga.' },
+  { id: 'sabana',  name: 'La sabana naranja',    kid: 'baltazar',  color: 0xff9a2e, friend: 'bolita',
+    blurb: 'Lo pinté para Baltazar, con un hipopótamo para sus siestas.' },
+  { id: 'helado',  name: 'Montañas de helado',   kid: 'jo',        color: 0xff7eb6, friend: 'cucurucho',
+    blurb: 'Lo pinté para Jo, que un día pidió helado de desayuno.' },
+  { id: 'mar',     name: 'El mar de tinta',      kid: 'pedro',     color: 0x2f8dff, friend: 'burbuja',
+    blurb: 'Lo pinté para Pedro, que aguanta más que nadie bajo el agua.' },
+  { id: 'ciudad',  name: 'La ciudad musical',    kid: 'olimpia',   color: 0x9b5cff, friend: 'bemol',
+    blurb: 'Lo pinté para Olimpia, que baila hasta cuando camina.' },
+  { id: 'tejados', name: 'Los tejados rojos',    kid: 'sara',      color: 0xff4a4a, friend: 'chispa',
+    blurb: 'Lo pinté para Sara, que siempre sube un poco más alto.' },
+  { id: 'pagina',  name: 'La última página',     kid: 'julieta',   color: 0xffd23f, friend: null, rainbow: true,
+    blurb: 'La guardé para Julieta, que recién llega. Está en blanco, como su cuento.' },
 ];
+GAME.WORLDS.forEach(w => { w.art = 'art/world/' + w.id; w.thumb = [300, 120]; });
 
-/* The Disney friends. 'pounce' leaps onto the enemy; 'throw' lobs a snowball. */
+/* The friends met in each world. 'pounce' leaps onto the enemy; 'throw' lobs
+ * something at it (ball: texture, arc: how high it flies). */
 GAME.FRIENDS = {
-  simba: { help: 'pounce', shout: 'RAWR!', heart: 'ROAR!' },
-  olaf:  { help: 'throw', shout: 'SNOWBALL!', heart: 'WARM HUGS!' },
-  derpy: { help: 'pounce', shout: 'RAWR!', heart: 'TIGER HUG!' },
+  brote:     { help: 'pounce', shout: '¡GUAU!',   heart: '¡TOMA!' },
+  bolita:    { help: 'pounce', shout: '¡RUEDO!',  heart: '¡TOMA!' },
+  cucurucho: { help: 'throw',  shout: '¡HELADO!', heart: '¡TOMA!', ball: 'snowball', arc: 30 },
+  burbuja:   { help: 'throw',  shout: '¡BLUP!',   heart: '¡TOMA!', ball: 'bubble', arc: 6 },
+  bemol:     { help: 'pounce', shout: '¡MIAU!',   heart: '¡TOMA!' },
+  chispa:    { help: 'pounce', shout: '¡CHIP!',   heart: '¡TOMA!' },
 };
 
-/* Charging enemies (GAME.Hyena behaviour) and what they say. */
-GAME.CHARGERS = {
-  hyena: { growl: 'GRR!', beaten: 'YIP!' },
-  wolf:  { growl: 'GRRR!', beaten: 'AWOO!' },
-  demon: { growl: 'HEHEHE!', beaten: 'EEEK!' },
-  goblin: { growl: 'BZZT!', beaten: 'BOING!' },
-};
-
-/* World 2 toys. */
-GAME.BOUNCE = 690;          // snow bounce pad launch speed (~190px high)
+/* Platforms and toys. */
+GAME.BOUNCE = 690;          // bounce pad launch speed (~190px high)
 GAME.CRUMBLE = { shakeMs: 650, goneMs: 2600 };
 GAME.ICE = { grip: 0.06 };  // on slippery ice, speed moves this much toward the target per frame
 
-/* World 3: beat platforms come and go with the music, four beats to a bar.
+/* Beat platforms come and go with the music, four beats to a bar.
  * Group 1 is gone on beat 4, group 2 on beat 2 -- never both at once, and
  * each blinks for a whole beat before it goes. */
 GAME.BEAT = { beatMs: 750, on: { 1: [1, 1, 1, 0], 2: [1, 0, 1, 1] } };
 
-/* World 4: web anchors. Jump near one and the kid grabs the web by
+/* Kites to swing from. Jump near one and the kid grabs its tail by
  * themselves, swings forward and is flung on -- no button needed (jump lets
- * go early). reach: how far from the anchor a grab works; the swing runs
- * from wherever you grabbed to endAngle (radians past straight down). */
-GAME.WEB = { reach: 150, minLen: 56, maxLen: 136, swingMs: 620, endAngle: 0.95,
+ * go early). reach: how far from the kite a grab works; the swing runs from
+ * wherever you grabbed to endAngle (radians past straight down). */
+GAME.KITE = { reach: 150, minLen: 56, maxLen: 136, swingMs: 620, endAngle: 0.95,
   fling: [230, -330], cooldownMs: 600 };
+
+/* How far ahead of the kid the world is already in colour, in px. Keeps the moving
+ * pencil edge out of the way of the action: it sits about 3/4 across the screen.
+ * The cart's camera looks further ahead, so its edge does too. */
+GAME.FRONT = { lead: 230, cart: 330 };
+
+/* The brush. Up close it hits like a broom; it also throws a splat ahead. */
+GAME.PAINT = { splatSpeed: 330, splatRange: 112, sketchBackMs: 6000 };
+
+GAME.JET = { lift: -270 };
+GAME.ARROW = { speed: 350, ms: 340 };
+
+/* Underwater every jump is a stroke; holding jump keeps swimming up. */
+GAME.SWIM = { speed: 145, accel: 520, gravity: 230, sink: 82, stroke: -185, everyMs: 340 };
+/* The soapbox cart rolls by itself: left brakes, right hurries. */
+/* Julieta's cloud: how long it holds her up, and the paint it rains meanwhile. */
+GAME.FLOAT = { ms: 900, rainMs: 90, reach: 200 };
+GAME.CART = { speed: 225, slow: 150, fast: 275, accel: 420 };
 
 GAME.byId = function (id) {
   return GAME.CHARACTERS.find(function (c) { return c.id === id; });

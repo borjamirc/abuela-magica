@@ -2,7 +2,9 @@
  * Text level -> tile grid + object list.
  *
  * A level is a plain text file, one character per 16x16 tile, so it can be
- * edited in Notepad. Lines starting with '#' are comments. The terrain letters
+ * edited in Notepad. Lines starting with '#' are comments, except for a few
+ * directives ('#star: jo', '#mode: swim', '#hint: ...'); every letter is
+ * explained in docs/DISENO.md. The terrain letters
  * only say WHAT a tile is; which grass edge, corner or rock side to draw is
  * worked out here from the neighbours, so nobody has to type tile numbers.
  * ------------------------------------------------------------------------- */
@@ -17,7 +19,7 @@ GAME.Level = {
   VARIANTS: 1,                    // texture variants per axis (by world position)
   LEDGE: 16,                      // single, left, mid, right
   SOLID_MAX: 15,                  // up to here collide on every side; ledges are one-way
-  OBJECTS: 'PHYmhSKTMVCBX12W',
+  OBJECTS: 'PHYJFNAUEOmhSKTMVCBX12WDdQZu>^?!',
 
   configure(ts) {
     if (!ts) return;
@@ -26,8 +28,13 @@ GAME.Level = {
   },
 
   parse(text) {
-    const rows = text.replace(/\r/g, '').split('\n')
-      .filter(l => l.length && l[0] !== '#');
+    const lines = text.replace(/\r/g, '').split('\n');
+    const info = { hints: [] };
+    for (const l of lines) {
+      const m = /^#(star|mode|boss|hint):\s*(.+?)\s*$/.exec(l);
+      if (m) { if (m[1] === 'hint') info.hints.push(m[2]); else info[m[1]] = m[2]; }
+    }
+    const rows = lines.filter(l => l.length && l[0] !== '#');
     const h = rows.length;
     const w = Math.max(...rows.map(r => r.length));
     const at = (x, y) => (y < 0 || y >= h || x < 0 || x >= w) ? '.' : (rows[y][x] || '.');
@@ -60,21 +67,22 @@ GAME.Level = {
             const o = { type: ch, tx: x, ty: y };
             // A moving platform's track: '-' to its right, or '|' above it.
             if (ch === 'M') { let n = 0; while (at(x + 1 + n, y) === '-') n++; o.travel = n; }
-            if (ch === 'V') { let n = 0; while (at(x, y - 1 - n) === '|') n++; o.travel = n; }
+            if (ch === 'V' || ch === 'u') { let n = 0; while (at(x, y - 1 - n) === '|') n++; o.travel = n; }
             objects.push(o);
           }
         }
       }
       data.push(row);
     }
-    return { w, h, data, objects };
+    return { w, h, data, objects, info };
   },
 
   /** World position for an object: standing things sit on the tile below;
-   *  a moving platform is placed by its top-left corner. */
+   *  platforms, blocks and jets are placed by their top-left corner. */
   place(o, T) {
-    if ('MVC12'.includes(o.type)) return { x: o.tx * T, y: o.ty * T };
-    const standing = 'PHYSKTBX'.includes(o.type);
+    if ('MVC12DdQu'.includes(o.type)) return { x: o.tx * T, y: o.ty * T };
+    // J springs from the ground, F patrols around the centre of its tile.
+    const standing = 'PHYJNUESKTBX^>!'.includes(o.type);
     return {
       x: o.tx * T + T / 2,
       y: standing ? (o.ty + 1) * T : o.ty * T + T / 2,

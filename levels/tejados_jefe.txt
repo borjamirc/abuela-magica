@@ -1,0 +1,32 @@
+# La Gran Tijera
+# Una letra = una casilla de 16 px. Que significa cada una: docs/DISENO.md
+#boss: tijera
+#hint: Si se clava de punta, ¡corre a pintarla!
+..............................................................
+..............................................................
+..............................................................
+..............................................................
+..............................................................
+..............................................................
+..............................................................
+...........................................................T..
+........................................................GGGGGG
+........................................................GGGGGG
+........................................................GGGGGG
+........................................................GGGGGG
+........................................................GGGGGG
+.........?..............................................GGGGGG
+........................................................GGGGGG
+.....................h.........................h........GGGGGG
+.......mmmmmm.....======....................======......GGGGGG
+.TP..S.......m..........................................GGGGGG
+GGGGGGGGGGGG..m.........................................GGGGGG
+GGGGGGGGGGGG............................................GGGGGG
+GGGGGGGGGGGG...mm........................!..............GGGGGG
+GGGGGGGGGGGGRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRGGGGGG
+GGGGGGGGGGGGRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRGGGGGG
+GGGGGGGGGGGGRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRGGGGGG
+GGGGGGGGGGGGRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRGGGGGG
+GGGGGGGGGGGGRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRGGGGGG
+GGGGGGGGGGGGRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRGGGGGG
+GGGGGGGGGGGGRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRGGGGGG

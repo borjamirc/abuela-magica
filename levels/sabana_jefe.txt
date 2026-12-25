@@ -1,0 +1,32 @@
+# Don Sacapuntas
+# Una letra = una casilla de 16 px. Que significa cada una: docs/DISENO.md
+#boss: sacapuntas
+#hint: Cuando se clave en el muro, ¡píntalo!
+..............................................................
+..............................................................
+..............................................................
+..............................................................
+..............................................................
+...........................................................B..
+........................................................RRRRRR
+........................................................RRRRRR
+........................................................RRRRRR
+........................................................RRRRRR
+........................................................RRRRRR
+........................................................RRRRRR
+........................................................RRRRRR
+.........?..............................................RRRRRR
+........................................................RRRRRR
+.......................h.....................h..........RRRRRR
+.......mmmmmm.......======................======........RRRRRR
+.TP..S.......m..........................................RRRRRR
+RRRRRRRRRRRR..m.........................................RRRRRR
+RRRRRRRRRRRR............................................RRRRRR
+RRRRRRRRRRRR...mm...............T........!..............RRRRRR
+RRRRRRRRRRRRGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGRRRRRR
+RRRRRRRRRRRRGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGRRRRRR
+RRRRRRRRRRRRGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGRRRRRR
+RRRRRRRRRRRRGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGRRRRRR
+RRRRRRRRRRRRGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGRRRRRR
+RRRRRRRRRRRRGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGRRRRRR
+RRRRRRRRRRRRGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGRRRRRR

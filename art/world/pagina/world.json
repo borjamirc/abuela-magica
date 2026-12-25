@@ -1,0 +1,71 @@
+{
+  "tile": 16,
+  "tileset": {
+    "variants": 8,
+    "kindStride": 64,
+    "terrain": {
+      "G": 0,
+      "R": 512
+    },
+    "ledge": 1024,
+    "solidMax": 1023,
+    "count": 1028,
+    "fringe": 8,
+    "slippery": []
+  },
+  "platform": {
+    "frame": [
+      16,
+      14
+    ],
+    "surface": 0,
+    "mids": 3,
+    "frames": {
+      "single": 0,
+      "left": 1,
+      "mid": 2,
+      "right": 5
+    }
+  },
+  "mover": {
+    "size": [
+      80,
+      15
+    ],
+    "surface": 0
+  },
+  "crumble": {
+    "size": [
+      64,
+      18
+    ],
+    "surface": 0
+  },
+  "bounce": {
+    "size": [
+      46,
+      32
+    ]
+  },
+  "beat": {
+    "frame": [
+      64,
+      16
+    ],
+    "surface": 0
+  },
+  "trees": [
+    [
+      95,
+      123
+    ],
+    [
+      83,
+      141
+    ],
+    [
+      42,
+      138
+    ]
+  ]
+}

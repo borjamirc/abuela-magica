@@ -11,3 +11,9 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# Generated locally by tools/portable.py
+/Abuela-Magica.html
+
+# The game as it was before the storybook edition
+/respaldo/

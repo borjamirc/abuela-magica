@@ -6,6 +6,7 @@ window.GAME = window.GAME || {};
 GAME.start = function () {
   if (GAME.game) return;
   GAME.game = new Phaser.Game({
+    title: 'Mi Abuela Mágica',
     type: Phaser.AUTO,
     parent: 'game',
     backgroundColor: '#120a1e',
@@ -32,7 +33,7 @@ GAME.start = function () {
       arcade: { gravity: { y: GAME.WORLD.gravity }, debug: false },
     },
 
-    scene: [GAME.PreloadScene, GAME.SelectScene, GAME.WorldScene, GAME.PlayScene],
+    scene: [GAME.PreloadScene, GAME.TitleScene, GAME.ComicScene, GAME.SelectScene, GAME.WorldScene, GAME.PlayScene].filter(Boolean),
   });
   if (GAME.fit) GAME.fit();     // size the box to the real screen (index.html)
 };
@@ -44,7 +45,7 @@ GAME.start = function () {
   const go = () => GAME.start();
   if (document.fonts && document.fonts.load) {
     Promise.race([
-      document.fonts.load('8px "Press Start 2P"'),
+      Promise.all([document.fonts.load('8px "Press Start 2P"'), document.fonts.load('18px "Jersey 10"', 'aáñ¡'), document.fonts.load('27px "Jersey 15"', 'aáñ¡')]),
       new Promise(r => setTimeout(r, 2500)),
     ]).then(go, go);
   } else {

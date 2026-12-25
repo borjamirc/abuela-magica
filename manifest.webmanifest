@@ -1,7 +1,7 @@
 {
-  "name": "Kingdom Kids",
-  "short_name": "Kingdom Kids",
-  "description": "A Kingdom Hearts style platformer for kids.",
+  "name": "Mi Abuela Mágica",
+  "short_name": "Abuela Mágica",
+  "description": "Entra al libro de la Abuela y devuélvele los colores.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
