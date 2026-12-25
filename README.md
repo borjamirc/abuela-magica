@@ -4,7 +4,7 @@ Cada noche la Abuela Mágica abre su gran libro y lee un cuento. Una noche, Borr
 
 Un juego de plataformas para niños de 4 a 9 años, hecho para jugar en el celular. Personajes, mundos, música y niveles son originales.
 
-**Jugar:** https://borjamirc.github.io/kingdom-kids/
+**Jugar:** https://borjamirc.github.io/abuela-magica/
 
 ## Cómo se juega
 
