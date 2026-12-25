@@ -748,8 +748,8 @@ GAME.TitleScene = class TitleScene extends Phaser.Scene {
     this.wake();
     U.sfx('win');
     U.burst(this, 320, 290, U.colors(), 16);
-    if (GAME.progress.seen('comic-intro')) U.go(this, 'select', {}, U.GO);
-    else U.go(this, 'comic', { id: 'intro', next: 'select', data: {} }, U.GO);
+    // The story opens every game, saved or not; the comic has its own skip button.
+    U.go(this, 'comic', { id: 'intro', next: 'select', data: {} }, U.GO);
   }
 
   /** Until the painted cover exists: the library, the open book, the family. */
