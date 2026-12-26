@@ -48,6 +48,9 @@
   }
   #game canvas { display: block; touch-action: none; image-rendering: pixelated; image-rendering: crisp-edges; }
 
+  /* Playing with keys: the arrow comes back when the mouse moves. */
+  .no-cursor #game canvas { cursor: none !important; }
+
   /* Ask for landscape rather than rendering something unusable. */
   #rotate {
     position: fixed; inset: 0; display: none;
@@ -90,6 +93,7 @@
 })();
 </script>
 
+<script src="js/device.js"></script>
 <script src="js/characters.js"></script>
 <script src="js/story.js"></script>
 <script src="js/level.js"></script>
@@ -123,6 +127,7 @@
   probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
     'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
   document.body.appendChild(probe);
+  var boxW = 0;
   var fit = function () {
     var box = document.getElementById('game');
     if (!box) return;
@@ -132,9 +137,18 @@
     var w = vv ? vv.width : window.innerWidth, h = vv ? vv.height : window.innerHeight;
     var ox = vv ? vv.offsetLeft : 0, oy = vv ? vv.offsetTop : 0;
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0);   // undo a leftover shift
-    box.style.left = (ox + l) + 'px'; box.style.top = (oy + t) + 'px';
     box.style.right = 'auto'; box.style.bottom = 'auto';
-    box.style.width = Math.max(0, w - l - r) + 'px'; box.style.height = Math.max(0, h - t - b) + 'px';
+    var bw = Math.max(0, w - l - r), bh = Math.max(0, h - t - b), bx = ox + l, by = oy + t;
+    if (!GAME.Device.touch) {
+      // On a computer the box is the picture itself, on whole screen pixels.
+      var dpr = window.devicePixelRatio || 1, W = GAME.WORLD.width, H = GAME.WORLD.height;
+      var zoom = GAME.Device.zoom(Math.min(bw / W, bh / H), dpr);
+      bx += Math.round((bw - W * zoom) / 2 * dpr) / dpr; by += Math.round((bh - H * zoom) / 2 * dpr) / dpr;
+      bw = W * zoom; bh = H * zoom;
+    }
+    box.style.left = bx + 'px'; box.style.top = by + 'px';
+    box.style.width = bw + 'px'; box.style.height = bh + 'px';
+    boxW = bw;
     // Only once Phaser has booted (before that there's no canvas to fit, and
     // it measures the box itself when it boots).
     if (window.GAME && GAME.game && GAME.game.isBooted && GAME.game.scale && GAME.game.scale.canvas) {
@@ -162,7 +176,7 @@
     if (!box) return false;
     var w = vv ? vv.width : window.innerWidth, h = vv ? vv.height : window.innerHeight;
     var r = box.getBoundingClientRect();
-    if (r.right > w + 2 || r.bottom > h + 2 || r.left < -2 || r.top < -2 || r.width < w * 0.6) { fit(); return true; }
+    if (r.right > w + 2 || r.bottom > h + 2 || r.left < -2 || r.top < -2 || r.width < Math.min(w * 0.6, boxW - 2)) { fit(); return true; }
     return false;
   };
   setInterval(GAME.fitCheck, 1000);

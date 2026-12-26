@@ -145,6 +145,19 @@ GAME.PowerDemo = class PowerDemo {
       k.chip = chip;
       return k;
     });
+    // By keyboard, the key hangs under the button it stands for.
+    this.caps = [];
+    const caps = () => {
+      this.caps.forEach((c) => c.destroy());
+      this.caps = GAME.Device.touch ? [] : this.keys.map((k, i) => {
+        const cap = U.key(scene, 0, 30, ['jump', 'brush'][i]);
+        k.add(U.pin(cap));
+        return cap;
+      });
+      this.capsAt();
+    };
+    GAME.Device.on(scene, caps);
+    caps();
   }
 
   set(c) {
@@ -175,7 +188,10 @@ GAME.PowerDemo = class PowerDemo {
     this.keys[0].x = this.x + 18;
     this.keys[1].x = kind === 'wave' ? this.x + this.w - 18 : this.x + (kind === 'dash' ? 18 : 50);
     this.cam = 0;
+    this.capsAt();
   }
+  /** A wide key next to the edge is nudged inwards. */
+  capsAt() { this.caps.forEach((c, i) => { c.x = Math.max(0, this.x + 4 + c.w / 2 - this.keys[i].x); }); }
 
   update(t, delta) {
     if (!this.char) return;

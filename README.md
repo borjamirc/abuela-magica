@@ -2,7 +2,7 @@
 
 Cada noche la Abuela Mágica abre su gran libro y lee un cuento. Una noche, Borrón, un dibujo sin terminar, se toma todos los colores y la Abuela queda atrapada entre las páginas. Sus siete nietos entran al libro con su pincel gigante para pintarlo de nuevo.
 
-Un juego de plataformas para niños de 4 a 9 años, hecho para jugar en el celular. Personajes, mundos, música y niveles son originales.
+Un juego de plataformas para niños de 4 a 9 años, para jugar en el celular o en el computador. Personajes, mundos, música y niveles son originales.
 
 **Jugar:** https://borjamirc.github.io/abuela-magica/
 
@@ -15,7 +15,10 @@ Cuatro botones: izquierda, derecha, saltar y pintar. El mundo empieza en blanco 
 | Moverse | flechas de la izquierda | flechas o A / D |
 | Saltar | flecha verde | espacio, W o arriba |
 | Pintar | pincel | X, Z o F |
-| Pausa | botón de arriba a la derecha | Esc |
+| Pausa | botón de arriba a la derecha | Esc o P |
+| Pantalla completa | | F11 o su botón |
+
+Es la misma página para todos: los botones redondos aparecen al tocar la pantalla y se esconden al usar teclas o mouse. En los menús, las flechas mueven el borde blanco y Enter elige.
 
 - **Pintar** despierta a los enemigos de su mal humor, abre páginas y vuelve firmes las plataformas dibujadas a lápiz.
 - **Tres páginas perdidas** por nivel, una fácil, una media y una difícil. Desbloquean pinturas nuevas para el pincel.

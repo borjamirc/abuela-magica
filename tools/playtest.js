@@ -218,7 +218,7 @@ window.PT = (() => {
     if (painted) s.paint.reach(s.levelW + 400);
     drive(s, () => ({}));
     s.invulnUntil = 1e12;
-    if (!hud) { s.controls.gfx.setVisible(false); if (s.controls.bladeIcon) s.controls.bladeIcon.setVisible(false); }
+    if (!hud) { s.controls.gfx.setVisible(false); if (s.controls.bladeIcon) s.controls.bladeIcon.setVisible(false); s.controls.lesson.forEach(c => c.setVisible(false)); }
     step(frames);
     return new Promise(r => { GAME.game.renderer.snapshot(img => r(img.src)); step(1); });
   }

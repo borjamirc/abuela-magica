@@ -550,15 +550,20 @@ GAME.Album = class Album {
         scene.tweens.add({ targets: star, scale: 1.4, duration: 360, yoyo: true, repeat: -1 });
         P.see('paint-' + paint.id);
       }
-      c.add(U.zone(scene, 0, 0, 54, 70, () => {
+      c.w = 48; c.h = 62;
+      c.press = () => {
         if (ok) this.use(paint, pic);
         else { U.sfx('back'); scene.tweens.add({ targets: c, x: { from: x - 3, to: x + 3 }, duration: 50, yoyo: true, repeat: 2, onComplete: () => { c.x = x; } }); }
-      }));
-      this.cells.push({ paint, ring, x, y, glitter: ok && paint.glitter });
+      };
+      c.add(U.zone(scene, 0, 0, 54, 70, c.press));
+      this.cells.push({ c, paint, ring, x, y, glitter: ok && paint.glitter });
       sheet.add(c);
     });
     sheet.add(this.sparks);
-    sheet.add(U.button(scene, 596, 38, 46, 42, { icon: 'close', color: U.RED, sfx: 'back' }, () => this.close()));
+    const shut = U.button(scene, 596, 38, 46, 42, { icon: 'close', color: U.RED, sfx: 'back' }, () => this.close());
+    sheet.add(shut);
+    this.focus = U.focus(scene, [...this.cells.map((q) => q.c), shut],
+      { at: Math.max(0, this.cells.findIndex((q) => q.paint.id === P.paint().id)), when: () => !this.closing });
     U.pin(box);
     this.show();
     sheet.y = 60; sheet.alpha = 0;
@@ -597,6 +602,7 @@ GAME.Album = class Album {
   close(world) {
     if (this.closing || !GAME.UI.open(this.scene)) return;
     this.closing = true;
+    this.focus.destroy();
     GAME.UI.sfx('back');
     this.scene.tweens.add({ targets: this.sheet, y: 60, alpha: 0, duration: 160, onComplete: () => { this.box.destroy(); this.onClose(world); } });
   }

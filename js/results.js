@@ -149,8 +149,11 @@ GAME.Results = {
       if (timer) { timer.remove(); if (k >= 0 && steps[k].tween) steps[k].tween.stop(); step(); } else if (job) job.finish();
     });
 
-    const kb = scene.input.keyboard, key = (code, fn) => kb.on('keydown-' + code, () => { if (U.open(scene)) fn(); });
-    key('ENTER', onward); key('SPACE', onward); key('ESC', map); key('R', again);
+    // Deaf to keys for a moment: the last jump of the level is often still being pressed.
+    const born = scene.time.now, ready = () => scene.time.now - born > 1000;
+    const kb = scene.input.keyboard, key = (code, fn) => kb.on('keydown-' + code, () => { if (U.open(scene) && ready()) fn(); });
+    key('ESC', map); key('R', again);
+    U.focus(scene, buttons, { at: 2, when: ready, top: true });
     this.confetti(scene, box);
     return box;
   },

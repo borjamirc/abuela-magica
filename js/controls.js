@@ -1,5 +1,6 @@
 /* ---------------------------------------------------------------------------
  * Input: four on-screen buttons plus keyboard.
+ * The buttons are only there (to see and to press) while playing by touch.
  *
  * Held state comes from BOTH sources, unioned:
  *   1. polling every active pointer against the button circles each frame, and
@@ -37,6 +38,7 @@ GAME.Controls = class Controls {
     this.latch = this.blank();     // set by pointerdown, consumed by update()
     this.consumed = this.blank();
     this.byPointer = {};           // pointerId -> button id
+    this.stale = { jump: true, attack: true };   // held since before: see settle()
 
     // main.js already allocates four touch pointers for the whole game.
     // Adding more per level would exhaust Phaser's global pointer pool.
@@ -91,6 +93,8 @@ GAME.Controls = class Controls {
         .setScale(1.6).setAngle(-35).setScrollFactor(0).setDepth(1001).setAlpha(0.8);
     }
     this.draw();
+    this.teach();
+    GAME.Device.on(scene, () => { reset(); this.teach(); });
   }
 
   blank() { return { left: false, right: false, jump: false, attack: false }; }
@@ -98,6 +102,7 @@ GAME.Controls = class Controls {
   /** Nearest containing button, so overlapping hit zones can't fire two
    *  directions at once. */
   hitTest(px, py, previous) {
+    if (!GAME.Device.touch) return null;
     let best = null, bestD = Infinity;
     for (const b of this.buttons) {
       const d = Phaser.Math.Distance.Squared(px, py, b.x, b.y);
@@ -129,10 +134,17 @@ GAME.Controls = class Controls {
     for (const n in this.consumed) if (this.consumed[n]) s[n] = true;
 
     const k = this.keys;
-    if (k.left.isDown || k.a.isDown) s.left = true;
-    if (k.right.isDown || k.d.isDown) s.right = true;
-    if (k.space.isDown || k.up.isDown || k.w.isDown) s.jump = true;
-    if (k.z.isDown || k.x.isDown || k.f.isDown) s.attack = true;
+    const own = {
+      left: k.left.isDown || k.a.isDown,
+      right: k.right.isDown || k.d.isDown,
+      jump: k.space.isDown || k.up.isDown || k.w.isDown,
+      attack: k.z.isDown || k.x.isDown || k.f.isDown,
+    };
+    for (const n in own) {
+      if (!own[n]) this.stale[n] = false;
+      else if (!this.stale[n]) s[n] = true;
+    }
+    this.learn(s);
 
     const changed = ['left', 'right', 'jump', 'attack'].some(n => s[n] !== this.state[n]);
     this.state = s;
@@ -144,9 +156,52 @@ GAME.Controls = class Controls {
   }
   held(name) { return this.state[name]; }
 
+  /** Back from a menu: the press that closed it must not become a jump or a
+   *  stroke, so what is held right now only counts once it's been let go. */
+  settle() {
+    this.byPointer = {}; this.latch = this.blank();
+    this.stale = { jump: true, attack: true };
+  }
+
+  // --- which key does what ------------------------------------------------------
+  /** Small pictures of the keys where the buttons would be. Each goes away
+   *  once it has been used, and doesn't come back until the page is reloaded. */
+  teach() {
+    const U = GAME.UI, H = GAME.WORLD.height, W = GAME.WORLD.width;
+    if (this.lesson) this.lesson.forEach((c) => c.destroy());
+    this.lesson = [];
+    if (GAME.Device.touch) return;
+    const card = (what, x, keys, icon) => {
+      if (GAME.Controls.known[what]) return;
+      const c = this.scene.add.container(0, H - 24).setDepth(1000);
+      let at = 0;
+      for (const key of keys) { const p = U.key(this.scene, 0, 0, key); p.x = at + p.w / 2; at += p.w + 4; c.add(p); }
+      if (icon) { c.add(U.addIcon(this.scene, at + 13, 0, icon)); at += 26; }
+      c.x = Math.round(x < W / 2 ? x : x - at);
+      c.what = what;
+      U.pin(c);
+      this.lesson.push(c);
+    };
+    card('move', 14, ['left', 'right']);
+    card('attack', W - 118, ['brush'], 'brush');
+    card('jump', W - 14, ['jump'], 'jump');
+  }
+  learn(s) {
+    if (!this.lesson.length) return;
+    const used = { move: s.left || s.right, jump: s.jump, attack: s.attack };
+    this.lesson = this.lesson.filter((c) => {
+      if (!used[c.what]) return true;
+      GAME.Controls.known[c.what] = true;
+      this.scene.tweens.add({ targets: c, alpha: 0, y: c.y - 8, delay: 900, duration: 350, onComplete: () => c.destroy() });
+      return false;
+    });
+  }
+
   draw() {
     const g = this.gfx;
     g.clear();
+    if (this.bladeIcon) this.bladeIcon.setVisible(GAME.Device.touch);
+    if (!GAME.Device.touch) return;
     for (const b of this.buttons) {
       const on = this.state[b.id];
       const accent = b.id === 'jump' ? 0x7dffe3 : b.id === 'attack' ? 0xffd26f : 0xe7eeff;
@@ -179,3 +234,4 @@ GAME.Controls = class Controls {
     }
   }
 };
+GAME.Controls.known = {};            // which keys have been used

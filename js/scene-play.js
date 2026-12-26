@@ -167,7 +167,7 @@ GAME.PlayScene = class PlayScene extends Phaser.Scene {
     this.buildHud();
     this.announce();
     this.motes();
-    this.input.keyboard.on('keydown-ESC', () => (this.menu ? this.closeMenu() : this.openMenu()));
+    for (const k of ['ESC', 'P']) this.input.keyboard.on('keydown-' + k, () => (this.menu ? this.closeMenu() : this.openMenu()));
     GAME.UI.begin(this);                          // the stroke that covered the book sweeps off
     if (GAME.Audio) {
       GAME.Audio.duck(false);
@@ -778,14 +778,35 @@ GAME.PlayScene = class PlayScene extends Phaser.Scene {
 
   showTip(text) {
     if (this.tip) { this.tweens.killTweensOf(this.tip); this.tip.destroy(); }
+    if (!GAME.Device.touch) { this.showSmallTip(text); return; }
     const U = GAME.UI, face = this.textures.exists('abuela_face');
     const t = U.text(this, face ? 34 : 0, 0, text, { size: 18, wrap: 340 });
     const w = Math.ceil(Math.max(180, t.width + (face ? 116 : 44)) / 8) * 8, h = Math.ceil(Math.max(face ? 66 : 40, t.height + 24) / 8) * 8;
     const parts = [U.panel(this, 0, 0, w, h, { tone: this.world.color })];
     if (face) { parts.push(this.add.image(-w / 2 + 40, 0, 'abuela_face', 0)); t.x = Math.round(-w / 2 + 76 + t.width / 2); }
-    const box = this.tip = U.pin(this.add.container(320, 82, [...parts, t])).setDepth(995).setAlpha(0);
+    this.popTip([...parts, t], 82, text);
+  }
+
+  /** On a computer's big screen: one slim strip under the counters, with just
+   *  her face. The letters keep their size, the smallest that stays sharp. */
+  showSmallTip(text) {
+    const U = GAME.UI, S = 34, face = this.textures.exists('abuela_face');
+    const t = U.text(this, 0, 0, text, { size: 18, wrap: 400 }), room = face ? S + 8 : 0;
+    const w = Math.ceil((t.width + room + 24) / 8) * 8, h = Math.ceil(Math.max(face ? S - 4 : 24, t.height + 8) / 2) * 2;
+    const parts = [U.panel(this, 0, 0, w, h, { tone: this.world.color, shadow: 2 })];
+    if (face) {
+      const tex = this.textures.get('abuela_face');
+      if (!tex.has('close')) tex.add('close', 0, 14, 24, S, S);
+      parts.push(this.add.image(-w / 2 + 6 + S / 2, -3, 'abuela_face', 'close'));
+      t.x = Math.round(room / 2);
+    }
+    this.popTip([...parts, t], 46, text);
+  }
+
+  popTip(parts, y, text) {
+    const U = GAME.UI, box = this.tip = U.pin(this.add.container(320, y, parts)).setDepth(995).setAlpha(0);
     GAME.sfx('say');
-    this.tweens.add({ targets: box, alpha: 1, y: 92, duration: 200, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: box, alpha: 1, y: y + 10, duration: 200, ease: 'Back.easeOut' });
     this.tweens.add({ targets: box, alpha: 0, delay: 2600 + text.length * 45, duration: 300, onComplete: () => { box.destroy(); if (this.tip === box) this.tip = null; } });
   }
 
@@ -945,20 +966,27 @@ GAME.PlayScene = class PlayScene extends Phaser.Scene {
     const dim = put(this.add.rectangle(0, 0, W, H, 0x1c1226, 0.72).setOrigin(0), 0).setInteractive();    // swallows taps behind
     const kid = put(this.add.image(136, 214, GAME.portraitKey(this.char)).setOrigin(0.5, 1), 2).setY(178);
     kid.setScale(Math.min(1, 112 / kid.height));
-    this.menu = [dim, put(U.panel(this, W / 2, H / 2, 512, 272, { kind: 'paper', seed: 4 }), 1), kid,
-      put(U.text(this, W / 2 + 40, 78, 'Pausa', { size: 36 }), 2),
-      put(U.text(this, 136, 194, this.char.power.name, { size: 18, color: U.dark(this.char.color, 0.35) }), 2),
-      put(U.text(this, 136, 208, this.char.power.how, { size: 18, wrap: 136, oy: 0 }), 2),
+    const buttons = [
       U.button(this, 360, 134, 288, 54, { label: 'Seguir', icon: 'play', color: U.GO, size: 27, depth: D + 3 }, () => this.closeMenu()),
       U.button(this, 286, 200, 140, 48, { label: 'El libro', icon: 'map', depth: D + 3 }, () => go('worlds', { characterId: this.char.id })),
       U.button(this, 434, 200, 140, 48, { label: 'Personajes', icon: 'kids', depth: D + 3 }, () => go('select')),
       U.button(this, 286, 260, 140, 48, { label: 'De nuevo', icon: 'retry', depth: D + 3 }, () => go('play', { characterId: this.char.id, worldId: this.stage.id })),
-      U.soundButton(this, 434, 260, D + 3),
     ];
+    // On a computer the sound button makes room for the full-screen one.
+    if (GAME.Device.touch || !GAME.Device.canFill()) buttons.push(U.soundButton(this, 434, 260, D + 3));
+    else buttons.push(U.soundButton(this, 402, 260, D + 3), U.screenButton(this, 466, 260, D + 3));
+    this.menu = [dim, put(U.panel(this, W / 2, H / 2, 512, 272, { kind: 'paper', seed: 4 }), 1), kid,
+      put(U.text(this, W / 2 + 40, 78, 'Pausa', { size: 36 }), 2),
+      put(U.text(this, 136, 194, this.char.power.name, { size: 18, color: U.dark(this.char.color, 0.35) }), 2),
+      put(U.text(this, 136, 208, this.char.power.how, { size: 18, wrap: 136, oy: 0 }), 2),
+      ...buttons,
+    ];
+    this.menuFocus = U.focus(this, buttons);
   }
 
   closeMenu() {
     if (!this.menu) return;
+    this.menuFocus.destroy();
     this.menu.forEach(m => m.destroy());
     this.menu = null;
     this.physics.world.resume();
@@ -966,8 +994,7 @@ GAME.PlayScene = class PlayScene extends Phaser.Scene {
     this.tweens.resumeAll();
     this.anims.resumeAll();
     if (GAME.Audio) GAME.Audio.duck(false);
-    // Taps on the menu must not turn into a jump or a stroke.
-    this.controls.byPointer = {}; this.controls.latch = this.controls.blank();
+    this.controls.settle();
   }
 };
 

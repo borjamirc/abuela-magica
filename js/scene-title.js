@@ -261,6 +261,7 @@ GAME.UI = (() => {
     kids: (c) => { disc(c, '#ffcf9c', 12, 13, 8); poly(c, '#8d5524', [[3, 12], [5, 5], [12, 2], [19, 5], [21, 12], [17, 9], [12, 8], [7, 10]]); c.fillStyle = ink; c.fillRect(8, 12, 2, 3); c.fillRect(14, 12, 2, 3); c.fillRect(10, 18, 4, 1); },
     sound: (c) => { poly(c, WHITE, [[2, 9], [6, 9], [12, 3], [12, 21], [6, 15], [2, 15]]); arc(c, WHITE, 12, 12, 5, -0.9, 0.9, 2.2); arc(c, WHITE, 12, 12, 9.5, -0.9, 0.9, 2.2); },
     mute: (c) => { poly(c, WHITE, [[2, 9], [6, 9], [12, 3], [12, 21], [6, 15], [2, 15]]); line(c, '#ff8a7a', 3, [[15, 9], [21, 15]]); line(c, '#ff8a7a', 3, [[21, 9], [15, 15]]); },
+    screen: (c) => { for (const [x, y, a, b] of [[3, 4, 1, 1], [21, 4, -1, 1], [3, 20, 1, -1], [21, 20, -1, -1]]) line(c, WHITE, 3, [[x + 5 * a, y], [x, y], [x, y + 4 * b]]); },
     trash: (c) => { poly(c, WHITE, [[5, 7], [19, 7], [17, 22], [7, 22]]); c.fillStyle = WHITE; c.fillRect(3, 4, 18, 2); c.fillRect(9, 2, 6, 2); c.fillStyle = '#8d8aa0'; [9, 12, 15].forEach((x) => c.fillRect(x - 1, 10, 1, 9)); },
     check: (c) => line(c, WHITE, 4, [[4, 13], [10, 19], [20, 5]]),
     close: (c) => { line(c, WHITE, 4, [[5, 5], [19, 19]]); line(c, WHITE, 4, [[19, 5], [5, 19]]); },
@@ -395,6 +396,7 @@ GAME.UI = (() => {
     if (label) { const u = label.updateText; label.updateText = function () { u.call(this); c.lay(); return this; }; }
     c.add(c.face);
     c.label = label; c.icon = icon;
+    c.w = w; c.h = h;
     let bar = null, timer = null;
     const drop = (on) => {
       scene.tweens.killTweensOf(c);
@@ -405,8 +407,9 @@ GAME.UI = (() => {
     const fire = () => { U.sfx(o.sfx || 'tap'); fn(); };
     const stopHold = () => { if (timer) timer.remove(); timer = null; if (bar) bar.destroy(); bar = null; };
     const z = scene.add.zone(0, 0, Math.max(w + 6, 48), Math.max(h + 6, 44)).setInteractive({ useHandCursor: true });
-    U.tap(scene, z, () => { if (!o.hold) fire(); }, {
+    const push = {
       down: () => {
+        stopHold();
         drop(true);
         if (!o.hold) return;
         bar = scene.add.rectangle(-w / 2 + 8, bh / 2 - 6, 1, 5, U.INK).setOrigin(0, 0.5).setScrollFactor(0);
@@ -415,13 +418,93 @@ GAME.UI = (() => {
         timer = scene.time.delayedCall(o.hold, () => { stopHold(); drop(false); fire(); });
       },
       up: () => { drop(false); stopHold(); },
-    });
+    };
+    U.tap(scene, z, () => { if (!o.hold) fire(); }, push);
     c.add(z);
     c.zone = z;
     U.pin(c);
     c.press = fire;
+    /** Enter, down or up on it. */
+    c.key = (on) => { if (!o.hold) { if (on) fire(); } else if (on) push.down(); else if (timer) push.up(); };
     return c;
   };
+
+  // --- keys ----------------------------------------------------------------
+  /** Arrows walk a ring around `items` (buttons, or anything with x, y, w, h
+   *  and press()), Enter or space presses the one inside. The ring only shows
+   *  when nobody is playing by touch.
+   *  o: { at: first item, when(): is it listening?, quiet: no ring until an arrow is used } */
+  U.focus = (scene, items, o = {}) => {
+    const kb = scene.input.keyboard, ring = scene.add.graphics().setScrollFactor(0);
+    let at = o.at || 0, seen = !o.quiet, dead = false, held = null;
+    const listening = () => !dead && U.open(scene) && (!o.when || o.when());
+    const show = () => {
+      const it = items[at];
+      it.add(ring);
+      if (o.top) it.parentContainer.bringToTop(it);      // where buttons nearly touch
+      ring.clear().setVisible(seen && !GAME.Device.touch);
+      ring.lineStyle(5, U.INK).strokeRoundedRect(-it.w / 2 - 5, -it.h / 2 - 3, it.w + 10, it.h + 10, 11)
+        .lineStyle(3, 0xffffff).strokeRoundedRect(-it.w / 2 - 5, -it.h / 2 - 3, it.w + 10, it.h + 10, 11);
+    };
+    const go = (dx, dy) => () => {
+      if (!listening()) return;
+      const from = items[at];
+      let best = -1, least = Infinity;
+      items.forEach((it, i) => {
+        // The next row first; then whatever lies straight ahead, however wide it is.
+        const x = it.x - from.x, y = it.y - from.y, along = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx);
+        const gap = Math.max(0, off - (dy ? it.w + from.w : it.h + from.h) / 2), cost = along + 3 * gap + 0.1 * off;
+        if (along > 6 && cost < least) { least = cost; best = i; }
+      });
+      if (seen && best < 0) return;
+      seen = true;
+      if (best >= 0) { let_go(); at = best; U.sfx('tap'); }
+      show();
+    };
+    const let_go = () => { if (held && held.scene) held.key(false); held = null; };
+    const press = () => {
+      if (!listening()) return;
+      const it = items[at];
+      if (!it.key) { it.press(); return; }
+      held = it;
+      it.key(true);
+    };
+    const ears = [];
+    const on = (names, fn) => names.split(' ').forEach((n) => { kb.on(n, fn); ears.push([n, fn]); });
+    on('keydown-LEFT keydown-A', go(-1, 0)); on('keydown-RIGHT keydown-D', go(1, 0));
+    on('keydown-UP keydown-W', go(0, -1)); on('keydown-DOWN keydown-S', go(0, 1));
+    on('keydown-ENTER keydown-SPACE', press); on('keyup-ENTER keyup-SPACE', let_go);
+    scene.game.events.on('blur', let_go);
+    const off = GAME.Device.on(scene, () => { if (!dead) show(); });
+    const f = { destroy: () => {
+      if (dead) return;
+      dead = true; held = null;
+      ears.forEach(([n, fn]) => kb.off(n, fn));
+      scene.game.events.off('blur', let_go);
+      off();
+      ring.destroy();
+    } };
+    scene.events.once('shutdown', f.destroy);
+    show();
+    return f;
+  };
+
+  /** A picture of the key that does `name`: 'left',
+   *  'right', 'jump' or 'brush'. No words: many players can't read yet. */
+  U.key = (scene, x, y, name) => {
+    const c = scene.add.container(x, y), g = scene.add.graphics();
+    c.w = name === 'jump' ? 52 : 24;
+    const key = 'ui-key-' + c.w;
+    U.shape(scene, key, c.w - 4, 18, { r: 4, wob: 0, lip: 3, lipColor: 0xc3a56f, shadow: 0, fill: paperFill(c.w - 4, 18, 3, undefined) });
+    c.add([U.put(scene, 0, 0, key), g]);
+    g.fillStyle(U.INK);
+    if (name === 'left') g.fillTriangle(4, -5, 4, 5, -4, 0);
+    else if (name === 'right') g.fillTriangle(-4, -5, -4, 5, 4, 0);
+    else if (name === 'jump') g.fillRect(-14, 3, 28, 2).fillRect(-14, -1, 2, 5).fillRect(12, -1, 2, 5);
+    else c.add(U.text(scene, 1, -1, 'X', { size: 18 }));
+    return c;
+  };
+
   /** Fix something and everything inside it to the screen. (Phaser's own
    *  updateChildren skips objects that never had a scroll factor set, and then
    *  their touch areas drift with the camera.) */
@@ -444,6 +527,15 @@ GAME.UI = (() => {
       b.icon.setTexture(U.icon(scene, GAME.Audio && GAME.Audio.muted ? 'mute' : 'sound'));
       U.sfx('tap');
     });
+    return b;
+  };
+
+  /** Only where there's a mouse or a keyboard, and only if the browser can. */
+  U.screenButton = (scene, x, y, depth) => {
+    const b = U.button(scene, x, y, 46, 42, { icon: 'screen', color: 0x6a5a8c, depth }, GAME.Device.fullscreen);
+    const show = () => { const on = !GAME.Device.touch && GAME.Device.canFill(); b.setVisible(on); if (b.zone.input) b.zone.input.enabled = on; };
+    show();
+    b.once('destroy', GAME.Device.on(scene, show));
     return b;
   };
 
@@ -722,7 +814,7 @@ GAME.TitleScene = class TitleScene extends Phaser.Scene {
 
     const p = GAME.progress, started = p.totals().done > 0 || p.seen('comic-intro');
     const go = U.button(this, 320, 300, 196, 60, { label: 'JUGAR', size: 36, icon: 'play', color: U.GO, depth: 40 }, () => this.play());
-    const side = [go, U.soundButton(this, 608, 330, 40)];
+    const full = U.screenButton(this, 554, 330, 40), side = [go, U.soundButton(this, 608, 330, 40), full];
     if (started) {
       side.push(U.button(this, 84, 332, 148, 40, { label: 'Borrar partida', icon: 'trash', color: 0x6a5a8c, depth: 40 }, () => this.askReset()));
     }
@@ -730,9 +822,9 @@ GAME.TitleScene = class TitleScene extends Phaser.Scene {
     this.time.delayedCall(1900, () => U.pulse(this, go));
 
     const kb = this.input.keyboard;
-    const key = () => { this.wake(); if (!this.confirming) this.play(); };
-    kb.on('keydown-ENTER', key);
-    kb.on('keydown-SPACE', key);
+    for (const k of ['ENTER', 'SPACE']) kb.on('keydown-' + k, () => this.wake());
+    // Start with the ring on JUGAR, so Enter plays.
+    U.focus(this, side, { quiet: true, when: () => !this.confirming });
     kb.on('keydown-ESC', () => this.closeReset());
   }
 
@@ -886,19 +978,22 @@ GAME.TitleScene = class TitleScene extends Phaser.Scene {
     sheet.add(U.abuela(this, 158, 128, 2));
     sheet.add(U.text(this, 372, 118, '¿Borrar todo lo pintado?', { size: 27, wrap: 310 }));
     sheet.add(U.text(this, 372, 154, 'El libro vuelve a quedar sin colores.', { size: 18, wrap: 310, color: U.LEAD }));
-    sheet.add(U.button(this, 220, 226, 196, 58, { label: 'No, seguir', size: 27, icon: 'close', color: U.GO }, () => this.closeReset()));
-    sheet.add(U.button(this, 432, 226, 196, 58, { label: 'Sí, borrar', size: 27, icon: 'trash', color: U.RED, hold: 1200, sfx: 'splat' }, () => {
+    const no = U.button(this, 220, 226, 196, 58, { label: 'No, seguir', size: 27, icon: 'close', color: U.GO }, () => this.closeReset());
+    const yes = U.button(this, 432, 226, 196, 58, { label: 'Sí, borrar', size: 27, icon: 'trash', color: U.RED, hold: 1200, sfx: 'splat' }, () => {
       GAME.progress.reset();
       this.closeReset();
       U.go(this, 'title', {}, U.LEAD);
-    }));
-    sheet.add(U.text(this, 432, 269, 'deja el dedo apretado', { size: 18, color: U.LEAD }));
+    });
+    sheet.add([no, yes]);
+    this.asking = U.focus(this, [no, yes]);
+    sheet.add(U.text(this, 432, 269, GAME.Device.touch ? 'deja el dedo apretado' : 'deja apretado', { size: 18, color: U.LEAD }));
     sheet.y = 40; sheet.alpha = 0;
     this.tweens.add({ targets: sheet, y: 0, alpha: 1, duration: 260, ease: 'Back.easeOut' });
   }
   closeReset() {
     if (!this.confirming) return;
     GAME.UI.sfx('back');
+    this.asking.destroy();
     this.confirming.destroy();
     this.confirming = null;
   }

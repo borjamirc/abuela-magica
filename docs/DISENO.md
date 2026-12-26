@@ -124,6 +124,7 @@ Una letra = una casilla de 16 px. Líneas con `#` son comentarios; algunas son *
 | Archivo | Dueño |
 |---|---|
 | `js/characters.js` `js/level.js` `js/story.js` `js/paint.js` `js/hero-fx.js` `js/powers.js` `js/scene-play.js` `js/scene-preload.js` `js/mover.js` `js/companion.js` `index.html` `sw.js` | núcleo |
+| `js/device.js` `js/controls.js` | núcleo: toque o teclado, y tamaño en pantalla. En modo toque nada debe cambiar |
 | `js/audio.js` | audio |
 | `js/foes.js` `js/critters.js` `js/bosses.js` | enemigos |
 | `js/scene-title.js` `js/scene-comic.js` `js/scene-select.js` `js/scene-worlds.js` `js/results.js` | interfaz |
